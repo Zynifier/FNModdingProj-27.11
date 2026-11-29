@@ -65,8 +65,8 @@ public:
 
 };
 
-UCLASS(Config=Game, MinimalAPI, BlueprintType, Blueprintable, HideCategories=("Physics", "Navigation", "Collision", "HLOD", "Rendering", "Cooking", "Mobile", "RayTracing", "AssetUserData", "Trigger", "PhysicsVolume"), meta=(BlueprintSpawnableComponent))
-class UDaySequenceModifierComponent : public USceneComponent, public IMovieSceneEasingFunction
+UCLASS(Config=Game, BlueprintType, Blueprintable, HideCategories=("Physics", "Navigation", "Collision", "HLOD", "Rendering", "Cooking", "Mobile", "RayTracing", "AssetUserData", "Trigger", "PhysicsVolume"), meta=(BlueprintSpawnableComponent))
+class DAYSEQUENCE_API UDaySequenceModifierComponent : public USceneComponent, public IMovieSceneEasingFunction
 {
 	GENERATED_BODY()
 
