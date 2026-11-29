@@ -30,5 +30,14 @@ public class DaySequence : ModuleRules
 			"MovieScene",
 			"LevelSequence",
 		});
+
+		if (Target.bBuildEditor)
+		{
+			PrivateDependencyModuleNames.AddRange(new string[]
+			{
+				"PropertyEditor",
+				"UnrealEd",
+			});
+		}
 	}
 }
