@@ -15,6 +15,7 @@
 #include "GameFramework/Character.h"
 #include "GameFramework/GameStateBase.h"
 #include "Kismet/GameplayStatics.h"
+#include "Engine/TextureCube.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "Materials/MaterialParameterCollection.h"
 #include "Materials/MaterialParameterCollectionInstance.h"
@@ -88,7 +89,7 @@ static FAutoConsoleVariableRef CVarLogFogChanged(
 
 static bool IsLightingSkippedForServer(const AActor* Actor)
 {
-	return IsRunningDedicatedServer() && (Actor->NetDriverName == NAME_None || Actor->NetDriverName == NAME_GameNetDriver);
+	return IsRunningDedicatedServer() && (Actor->GetNetDriverName() == NAME_None || Actor->GetNetDriverName() == NAME_GameNetDriver);
 }
 
 FDirectionalLightValues::FDirectionalLightValues(EFortDayPhase DayPhase)
@@ -436,7 +437,9 @@ void AFortTimeOfDayManager::PostInitProperties()
 	{
 		if (UDataDrivenCVarEngineSubsystem* DataDrivenCVarSubsystem = GEngine->GetEngineSubsystem<UDataDrivenCVarEngineSubsystem>())
 		{
-			DataDrivenCVarSubsystem->OnDataDrivenCVarDelegate.AddDynamic(this, &AFortTimeOfDayManager::OnDataDrivenCVarChangedEditorOnly);
+			decltype(DataDrivenCVarSubsystem->OnDataDrivenCVarDelegate)::FDelegate DataDrivenCVarDelegate;
+			DataDrivenCVarDelegate.BindUFunction(this, GET_FUNCTION_NAME_CHECKED(AFortTimeOfDayManager, OnDataDrivenCVarChangedEditorOnly));
+			DataDrivenCVarSubsystem->OnDataDrivenCVarDelegate.AddUnique(DataDrivenCVarDelegate);
 		}
 	}
 }
@@ -447,7 +450,7 @@ void AFortTimeOfDayManager::BeginDestroy()
 	{
 		if (UDataDrivenCVarEngineSubsystem* DataDrivenCVarSubsystem = GEngine->GetEngineSubsystem<UDataDrivenCVarEngineSubsystem>())
 		{
-			DataDrivenCVarSubsystem->OnDataDrivenCVarDelegate.RemoveDynamic(this, &AFortTimeOfDayManager::OnDataDrivenCVarChangedEditorOnly);
+			DataDrivenCVarSubsystem->OnDataDrivenCVarDelegate.RemoveAll(this);
 		}
 	}
 
@@ -769,7 +772,7 @@ void AFortTimeOfDayManager::NotifyGameStateOfDayPhaseHandler(bool bClearHandler)
 					FortGameState->SetTimeOfDayManager(TScriptInterface<IFortTimeOfDayManagerInterface>(this));
 				}
 			}
-			else if (World->GameState == nullptr)
+			else if (World->GetGameState() == nullptr)
 			{
 				UE_LOG(LogFortDayNight, Warning, TEXT("Day phase actor %s found NULL game state when attempting to get GameState from World %s."), *GetName(), *GetNameSafe(GetWorld()));
 				World->GameStateSetEvent.AddUObject(this, &AFortTimeOfDayManager::OnGameStateSet);
@@ -2747,7 +2750,7 @@ void AFortTimeOfDayManager::ProcessQueuedDayPhaseChangeDelegates(bool bProcessAl
 			}
 		}
 
-		DelegatesQueuedForProcessingDayPhaseChange.RemoveAt(0, NumProcessed, EAllowShrinking::No);
+		DelegatesQueuedForProcessingDayPhaseChange.RemoveAt(0, NumProcessed, false);
 	}
 }
 

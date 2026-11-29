@@ -114,7 +114,7 @@ void AFortTimeOfDayManagerAtmosphere::UpdateSkyAtmosphereSunDirection()
 			SunDirection = FVector(Value.R, Value.G, Value.B);
 		}
 	}
-	SkyAtmosphereComponent->SetOverrideAtmosphereLightDirection(0, SunDirection);
+	SkyAtmosphereComponent->OverrideAtmosphereLightDirection(0, SunDirection);
 }
 
 #if WITH_EDITOR

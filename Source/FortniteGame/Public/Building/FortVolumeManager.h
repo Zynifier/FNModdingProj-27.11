@@ -149,6 +149,10 @@ public:
 	UFUNCTION(BlueprintPure, Category="VolumeManager")
 	bool WillVolumeDeleteAfterActorSpawn(AFortVolume* Volume) const;
 
+	FOnClientEnterVolume OnPlayerEnterVolumeInternal;
+
+	FOnClientExitVolume OnPlayerExitVolumeInternal;
+
 	UPROPERTY(BlueprintAssignable)
 	FOnClientEnterVolume OnClientEnterVolume;
 

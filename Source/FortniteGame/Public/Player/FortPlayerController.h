@@ -695,6 +695,7 @@ class AFortPlayerController : public AFGF_PlayerController, public ICosmeticLoad
 	friend class AFortGameMode;
 	friend class AFortGameModeZone;
 	friend class AFortGameModeAthena;
+	friend class AFortTimeOfDayManager;
 
 public:
 	bool AddToEmoteProximityGroup(AFortPlayerPawn* PlayerPawn, FName GroupName);
