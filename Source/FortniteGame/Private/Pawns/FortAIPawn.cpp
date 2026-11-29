@@ -2,6 +2,8 @@
 
 #include "Pawns/FortAIPawn.h"
 #include "Net/UnrealNetwork.h"
+#include "Engine/World.h"
+#include "TimerManager.h"
 
 void AFortAIPawn::AddFortAbilitySet(UFortAbilitySet* FortAbilitySet)
 {
@@ -9,6 +11,18 @@ void AFortAIPawn::AddFortAbilitySet(UFortAbilitySet* FortAbilitySet)
 
 void AFortAIPawn::AddUnreachablePickup(AFortPickup* Pickup)
 {
+}
+
+void AFortAIPawn::DelayedSuicide(float MaxDelay)
+{
+	UWorld* World = GetWorld();
+	const float Delay = FMath::FRand() * MaxDelay + 0.1f;
+	World->GetTimerManager().SetTimer(DelayedSuicideTimerHandle, FTimerDelegate::CreateUObject(this, &AFortPawn::Suicide), Delay, false, -1.0f);
+}
+
+void AFortAIPawn::Suicide()
+{
+	Super::Suicide();
 }
 
 bool AFortAIPawn::AreCustomizationsLoaded() const

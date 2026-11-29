@@ -112,3 +112,8 @@ void UDaySequenceModifierComponent::SetVolumeCollisionEnabled(const ECollisionEn
 void UDaySequenceModifierComponent::UnbindFromDaySequenceActor()
 {
 }
+
+void UDaySequenceModifierComponent::SetUseVolume(bool bInUseVolume)
+{
+	bUseVolume = bInUseVolume;
+}

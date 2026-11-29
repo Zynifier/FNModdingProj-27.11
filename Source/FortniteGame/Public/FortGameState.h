@@ -156,10 +156,19 @@ public:
 
 };
 
+enum class EFortDayPhase : uint8;
+
 UCLASS(MinimalAPI, HideCategories=("Input", "Movement", "Collision", "Rendering", "HLOD", "WorldPartition", "DataLayers", "Transformation"), ShowCategories=("Input|MouseInput", "Input|TouchInput"))
 class AFortGameState : public AFortGameStateBase
 {
 	GENERATED_BODY()
+
+	friend class AFortTimeOfDayManager;
+	friend class AFortGameMode;
+
+	friend class AFortFeedbackManager;
+	friend class UFortLevelOverlayManager;
+	friend class AFortMissionManager;
 
 public:
 	UFUNCTION(NetMulticast, Reliable)
@@ -188,6 +197,12 @@ public:
 
 	UFUNCTION(BlueprintPure, Category="GameState")
 	virtual float GetMatchTime() const;
+
+	FGuid RegisterDayPhaseHitCallback(UObject* WorldContextObject, FScriptDelegate Callback, EFortDayPhase DayPhase, bool bRecurring, bool bBlockTriggeringThisCycle);
+
+	FGuid RegisterTimeOfDayHitCallback(UObject* WorldContextObject, FScriptDelegate Callback, float TimeOfDay, bool bRecurring, bool bBlockTriggeringThisCycle);
+
+	virtual bool OnSameTeam(const AActor* A, const AActor* B) const;
 
 	UFUNCTION(BlueprintCallable)
 	virtual TScriptInterface<IFortMiniMapInterface> GetMiniMapInterface();

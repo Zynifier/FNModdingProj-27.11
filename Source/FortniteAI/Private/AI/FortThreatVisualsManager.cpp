@@ -2,6 +2,19 @@
 
 #include "AI/FortThreatVisualsManager.h"
 #include "Net/UnrealNetwork.h"
+#include "Kismet/GameplayStatics.h"
+#include "FortGameStateZone.h"
+
+AFortThreatVisualsManager* AFortThreatVisualsManager::GetThreatVisualsManager(const UObject* WorldContextObject)
+{
+	AFortGameStateZone* GameStateZone = Cast<AFortGameStateZone>(UGameplayStatics::GetGameState(WorldContextObject));
+	if (!GameStateZone)
+	{
+		return nullptr;
+	}
+
+	return GameStateZone->ThreatVisualsManager;
+}
 
 void AFortThreatVisualsManager::BeginThreatVisualsPrecursor_Implementation(AActor* SourceActor, FVector ThreatLocation)
 {
@@ -19,7 +32,7 @@ AThreatCloud* AFortThreatVisualsManager::GetThreatCloud(const FThreatLocationInf
 
 const TArray<FThreatLocationInfo> AFortThreatVisualsManager::GetThreatClouds() const
 {
-	return TArray<FThreatLocationInfo>();
+	return ThreatLocations.Locations;
 }
 
 void AFortThreatVisualsManager::OnRep_GoalActorLocations()
@@ -52,7 +65,7 @@ void AFortThreatVisualsManager::SetMinimumCloudAltitude(float NewMinimumAltitude
 
 bool AFortThreatVisualsManager::StormsExist() const
 {
-	return false;
+	return ThreatLocations.Locations.Num() > 0;
 }
 
 void AFortThreatVisualsManager::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const

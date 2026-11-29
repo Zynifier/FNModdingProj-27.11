@@ -41,6 +41,8 @@ struct FPlaylistPropertyArray : public FFastArraySerializer
 {
 	GENERATED_BODY()
 
+	friend class AFortGameStateAthena;
+
 public:
 	UPROPERTY(Transient)
 	TArray<FPropertyOverride> PropertyOverrides;

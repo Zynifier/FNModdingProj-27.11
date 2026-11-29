@@ -3,6 +3,12 @@
 #include "Player/FortSpectateAFriendController.h"
 #include "Net/UnrealNetwork.h"
 
+bool AFortSpectateAFriendController::InitializeFriendSpectate(const FString& Options)
+{
+	FollowAnyTeam = true;
+	return true;
+}
+
 void AFortSpectateAFriendController::OnRep_FollowAnyTeam()
 {
 }

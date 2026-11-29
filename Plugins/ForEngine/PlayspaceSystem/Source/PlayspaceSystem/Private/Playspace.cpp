@@ -2,6 +2,7 @@
 
 #include "Playspace.h"
 #include "Net/UnrealNetwork.h"
+#include "GameplayVolume.h"
 
 void APlayspace::OnRep_bIsInitialized()
 {
@@ -28,4 +29,9 @@ void APlayspace::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifeti
 	DOREPLIFETIME(APlayspace, bIsInitialized);
 	DOREPLIFETIME(APlayspace, bMatchHasEnded);
 	DOREPLIFETIME(APlayspace, MatchStartTime);
+}
+
+AGameplayVolume* APlayspace::GetBoundGameplayVolume() const
+{
+	return BoundGameplayVolume;
 }

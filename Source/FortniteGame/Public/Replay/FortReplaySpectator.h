@@ -20,6 +20,8 @@ class UFortReplaySequenceComponent;
 UDELEGATE()
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FServerHighlightsAvailableDelegate, AFortReplaySpectator*, Sender, bool, bAreHghlightsAvailable);
 
+DECLARE_MULTICAST_DELEGATE_OneParam(FOnReplayTimeOfDayPausedChanged, bool);
+
 UCLASS(MinimalAPI, HideCategories=("Collision", "Rendering", "Transformation"))
 class AFortReplaySpectator : public AFortPlayerControllerSpectating, public IReplaySequenceComponentOwner
 {
@@ -60,7 +62,7 @@ public:
 	void SetAllowTimeDilation(bool bAllow);
 
 	UFUNCTION()
-	bool SetOverrideTimeOfDay(bool bOverride, float Time, bool bImmediate, float Speed);
+	FORTNITEGAME_API bool SetOverrideTimeOfDay(bool bOverride, float Time, bool bImmediate, float Speed);
 
 	UFUNCTION()
 	bool SetTimeOfDaySpeed(float Speed);
@@ -74,8 +76,14 @@ public:
 	UFUNCTION(Exec)
 	void SkipToSequencerShot(int32 ShotIndex) const;
 
+	FORTNITEGAME_API TScriptInterface<IFortTimeOfDayManagerInterface> GetActiveTimeOfDayManager() const;
+
+	FORTNITEGAME_API float GetCurrentTimeOfDay() const;
+
 	UPROPERTY()
 	TArray<float> PlaybackSpeedLUT;
+
+	FOnReplayTimeOfDayPausedChanged OnTimeOfDayPausedChanged;
 
 	UPROPERTY(BlueprintAssignable)
 	FServerHighlightsAvailableDelegate OnServerHighlightsAvailableEvent;
@@ -129,6 +137,16 @@ private:
 
 	UPROPERTY(Transient)
 	TObjectPtr<APostProcessVolume> MotionBlurTargetFPSVolume;
+
+	uint8 bTimeOfDayOverridden : 1;
+
+	float OverriddenTimeOfDay;
+
+	float OverriddenTimeOfDaySpeed;
+
+	float TimeOfDayOverrideOffset;
+
+	bool bTimeOfDayPaused;
 
 	UPROPERTY()
 	TScriptInterface<IFortTimeOfDayManagerInterface> OverriddenTODManager;

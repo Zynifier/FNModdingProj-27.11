@@ -15,6 +15,9 @@ class AFortSpectateAFriendController : public AFortLiveSpectatorController
 {
 	GENERATED_BODY()
 
+public:
+	bool InitializeFriendSpectate(const FString& Options);
+
 private:
 	UFUNCTION()
 	void OnRep_FollowAnyTeam();

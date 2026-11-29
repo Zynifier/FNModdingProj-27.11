@@ -21,3 +21,9 @@ bool UFortDeterminismConfig::IsUsingRadioTowerDeterminism()
 {
 	return false;
 }
+
+bool UFortDeterminismConfig::IsUsingWeatherDeterminism()
+{
+	static bool bUsingWeatherDeterminism = false;
+	return bUsingWeatherDeterminism;
+}

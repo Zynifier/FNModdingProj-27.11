@@ -192,6 +192,8 @@ public:
 	UFUNCTION(BlueprintPure)
 	FUniqueNetIdRepl GetAccountIdOfOwner() const;
 
+	FORTNITEGAME_API void GetProjectID(FString& OutProjectId) const;
+
 	UFUNCTION(BlueprintPure)
 	bool IsCurated() const;
 

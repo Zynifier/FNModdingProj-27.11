@@ -6,6 +6,8 @@
 #include "MovieSceneSequencePlayer.h"
 #include "DaySequencePlayer.generated.h"
 
+class ADaySequenceActor;
+
 UCLASS(BlueprintType)
 class DAYSEQUENCE_API UDaySequencePlayer : public UMovieSceneSequencePlayer
 {
@@ -14,5 +16,13 @@ class DAYSEQUENCE_API UDaySequencePlayer : public UMovieSceneSequencePlayer
 public:
 	UDaySequencePlayer(const FObjectInitializer& ObjectInitializer = FObjectInitializer::Get());
 
-};
+	void Initialize(UMovieSceneSequence* InSequence, ADaySequenceActor* InDaySequenceActor, const FMovieSceneSequencePlaybackSettings& InSettings);
 
+	void SetIgnorePlaybackReplication(bool bInIgnorePlaybackReplication);
+
+protected:
+	TWeakObjectPtr<ADaySequenceActor> DaySequenceActor;
+
+	bool bIgnorePlaybackReplication;
+
+};

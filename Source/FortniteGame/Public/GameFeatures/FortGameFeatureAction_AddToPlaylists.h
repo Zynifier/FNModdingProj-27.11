@@ -12,6 +12,8 @@ class UFortGameFeatureAction_AddToPlaylists : public UGameFeatureAction
 {
 	GENERATED_BODY()
 
+	friend class UFortLevelOverlayManager;
+
 private:
 	UPROPERTY()
 	FName PluginName_DEPRECATED;

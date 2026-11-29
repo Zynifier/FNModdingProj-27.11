@@ -37,6 +37,32 @@ public:
 	UFUNCTION(BlueprintCallable, Category="Storm Shield")
 	void SetGamePhaseStep(const EAthenaGamePhaseStep NewGamePhaseStep);
 
+	virtual bool UnknownVirtual_2() const override;
+
+	virtual bool UnknownVirtual_3() const override;
+
+	virtual EFortSafeZoneState GetSafeZoneState() const override;
+
+	virtual EAthenaGamePhaseStep GetSafeZoneGamePhaseStep() const override;
+
+	virtual bool UnknownVirtual_7(EAthenaGamePhaseStep InGamePhaseStep) const override;
+
+	virtual float GetSafeZoneGamePhaseStepTimeRemaining() const override;
+
+	virtual float GetSafeZoneRadius() const override;
+
+	virtual FVector GetSafeZoneCenter() const override;
+
+	virtual float GetSafeZoneNextRadius() const override;
+
+	virtual FVector GetSafeZoneNextCenter() const override;
+
+	virtual float GetSafeZoneNextNextRadius() const override;
+
+	virtual FVector GetSafeZoneNextNextCenter() const override;
+
+	virtual float UnknownVirtual_15() const override;
+
 protected:
 	UFUNCTION(BlueprintImplementableEvent, Category="Storm Shield", meta=(DisplayName="OnRep_GamePhaseStep"))
 	void BP_OnRep_GamePhaseStep();

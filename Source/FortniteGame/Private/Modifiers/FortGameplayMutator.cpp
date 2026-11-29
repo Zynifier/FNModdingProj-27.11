@@ -5,7 +5,7 @@
 
 bool AFortGameplayMutator::IsMutatorActive() const
 {
-	return false;
+	return bMutatorActive;
 }
 
 void AFortGameplayMutator::OnRep_bMutatorActive()

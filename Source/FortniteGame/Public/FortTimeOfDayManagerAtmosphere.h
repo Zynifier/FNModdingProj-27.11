@@ -13,7 +13,21 @@ class AFortTimeOfDayManagerAtmosphere : public AFortTimeOfDayManager
 {
 	GENERATED_BODY()
 
+public:
+	AFortTimeOfDayManagerAtmosphere(const FObjectInitializer& ObjectInitializer = FObjectInitializer::Get());
+
+	virtual void PostLoad() override;
+#if WITH_EDITOR
+	virtual void UpdateLightingForEditor() override;
+#endif
+	virtual void UpdateLightingForTimeOfDay(float DeltaSeconds) override;
+
 private:
+	void UpdateSkyAtmosphere(const FSkyAtmosphereValues& Values);
+	void UpdateSkyAtmosphereForTimeOfDay(const FSkyAtmosphereValues& Prev, const FSkyAtmosphereValues& Next, float Alpha);
+	void ApplySkyAtmosphereValues(const FSkyAtmosphereValues& Values);
+	void UpdateSkyAtmosphereSunDirection();
+
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Export, Category="DayNightCycle", meta=(AllowPrivateAccess="true", EditInline="true"))
 	TObjectPtr<USkyAtmosphereComponent> SkyAtmosphereComponent;
 

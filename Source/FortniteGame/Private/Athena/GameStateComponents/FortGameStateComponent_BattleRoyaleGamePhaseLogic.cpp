@@ -2,6 +2,10 @@
 
 #include "Athena/GameStateComponents/FortGameStateComponent_BattleRoyaleGamePhaseLogic.h"
 #include "Net/UnrealNetwork.h"
+#include "Athena/FortGameStateAthena.h"
+#include "Athena/FortSafeZoneIndicator.h"
+#include "Engine/World.h"
+#include "GameFramework/GameStateBase.h"
 
 void UFortGameStateComponent_BattleRoyaleGamePhaseLogic::DrawDebugSafeZoneHUD(AHUD* HUD, UCanvas* Canvas)
 {
@@ -20,6 +24,22 @@ UFortGameStateComponent_BattleRoyaleGamePhaseLogic* UFortGameStateComponent_Batt
 	return nullptr;
 }
 
+UFortGameStateComponent_BattleRoyaleGamePhaseLogic* UFortGameStateComponent_BattleRoyaleGamePhaseLogic::Get(const UWorld* World)
+{
+	if (World == nullptr)
+	{
+		return nullptr;
+	}
+
+	AGameStateBase* GameState = World->GetGameState();
+	if (GameState == nullptr)
+	{
+		return nullptr;
+	}
+
+	return GameState->FindComponentByClass<UFortGameStateComponent_BattleRoyaleGamePhaseLogic>();
+}
+
 EAirCraftBehavior UFortGameStateComponent_BattleRoyaleGamePhaseLogic::GetAircraftBehavior() const
 {
 	return EAirCraftBehavior();
@@ -32,17 +52,132 @@ float UFortGameStateComponent_BattleRoyaleGamePhaseLogic::GetAircraftStartTime()
 
 EAthenaGamePhase UFortGameStateComponent_BattleRoyaleGamePhaseLogic::GetGamePhase() const
 {
-	return EAthenaGamePhase();
+	return GamePhase;
 }
 
 EAthenaGamePhaseStep UFortGameStateComponent_BattleRoyaleGamePhaseLogic::GetGamePhaseStep() const
 {
-	return EAthenaGamePhaseStep();
+	return GamePhaseStep;
 }
 
 float UFortGameStateComponent_BattleRoyaleGamePhaseLogic::GetGamePhaseStepTimeRemaining() const
 {
-	return float();
+	return GamePhaseStepTimeRemaining;
+}
+
+EFortSafeZoneState UFortGameStateComponent_BattleRoyaleGamePhaseLogic::GetSafeZoneState() const
+{
+	if (SafeZoneIndicator == nullptr)
+	{
+		return static_cast<EFortSafeZoneState>(0);
+	}
+
+	return SafeZoneIndicator->GetSafeZoneState();
+}
+
+bool UFortGameStateComponent_BattleRoyaleGamePhaseLogic::UnknownVirtual_3() const
+{
+	const bool bResult = static_cast<uint8>(static_cast<uint8>(GetSafeZoneState()) - 2) <= 1;
+	if (GamePhase == EAthenaGamePhase::Warmup)
+	{
+		if (SafeZoneIndicator != nullptr)
+		{
+			return SafeZoneIndicator->bPreviewDuringWarmup;
+		}
+	}
+
+	return bResult;
+}
+
+bool UFortGameStateComponent_BattleRoyaleGamePhaseLogic::UnknownVirtual_5() const
+{
+	if (SafeZoneIndicator == nullptr)
+	{
+		return false;
+	}
+
+	return SafeZoneIndicator->bPausedForPreview;
+}
+
+EAthenaGamePhaseStep UFortGameStateComponent_BattleRoyaleGamePhaseLogic::GetSafeZoneGamePhaseStep() const
+{
+	return GamePhaseStep;
+}
+
+bool UFortGameStateComponent_BattleRoyaleGamePhaseLogic::UnknownVirtual_7(EAthenaGamePhaseStep InGamePhaseStep) const
+{
+	AFortGameStateAthena* GameState = Cast<AFortGameStateAthena>(GetOwner());
+	if (GameState == nullptr)
+	{
+		return false;
+	}
+
+	return !GameState->IsGamePhaseNotificationSkipped(InGamePhaseStep);
+}
+
+float UFortGameStateComponent_BattleRoyaleGamePhaseLogic::GetSafeZoneGamePhaseStepTimeRemaining() const
+{
+	return GamePhaseStepTimeRemaining;
+}
+
+float UFortGameStateComponent_BattleRoyaleGamePhaseLogic::GetSafeZoneRadius() const
+{
+	if (SafeZoneIndicator == nullptr)
+	{
+		return 2097152.0f;
+	}
+
+	return SafeZoneIndicator->GetSafeZoneRadius();
+}
+
+FVector UFortGameStateComponent_BattleRoyaleGamePhaseLogic::GetSafeZoneCenter() const
+{
+	if (SafeZoneIndicator == nullptr)
+	{
+		return FVector::ZeroVector;
+	}
+
+	return SafeZoneIndicator->GetSafeZoneCenter();
+}
+
+float UFortGameStateComponent_BattleRoyaleGamePhaseLogic::GetSafeZoneNextRadius() const
+{
+	if (SafeZoneIndicator == nullptr)
+	{
+		return 2097152.0f;
+	}
+
+	return SafeZoneIndicator->NextRadius;
+}
+
+FVector UFortGameStateComponent_BattleRoyaleGamePhaseLogic::GetSafeZoneNextCenter() const
+{
+	if (SafeZoneIndicator == nullptr)
+	{
+		return FVector::ZeroVector;
+	}
+
+	return SafeZoneIndicator->NextCenter;
+}
+
+float UFortGameStateComponent_BattleRoyaleGamePhaseLogic::GetSafeZoneNextNextRadius() const
+{
+	if (SafeZoneIndicator == nullptr)
+	{
+		return 2097152.0f;
+	}
+
+	return SafeZoneIndicator->NextNextRadius;
+}
+
+FVector UFortGameStateComponent_BattleRoyaleGamePhaseLogic::GetSafeZoneNextNextCenter() const
+{
+	if (SafeZoneIndicator == nullptr)
+	{
+		return FVector::ZeroVector;
+	}
+
+	return SafeZoneIndicator->NextNextCenter;
 }
 
 int32 UFortGameStateComponent_BattleRoyaleGamePhaseLogic::GetSafeZonePhaseForUI() const

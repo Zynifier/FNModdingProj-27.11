@@ -14,6 +14,11 @@ struct FFortTimeOfDayTheme
 {
 	GENERATED_BODY()
 
+public:
+	void InitializeValidTimeOfDayManagers();
+
+	TSoftClassPtr<AInfo> GetRandomTimeOfDayManager();
+
 protected:
 	UPROPERTY(EditDefaultsOnly, Category="FortTimeOfDayTheme")
 	TArray<TObjectPtr<UFortTimeOfDayCollection>> TimeOfDayCollections;
@@ -33,6 +38,8 @@ UCLASS()
 class UFortTimeOfDayCollection : public UDataAsset
 {
 	GENERATED_BODY()
+
+	friend struct FFortTimeOfDayTheme;
 
 protected:
 	UPROPERTY(EditDefaultsOnly, Category="TimeOfDay", meta=(MustImplement="/Script/FortniteGame.FortTimeOfDayManagerInterface"))

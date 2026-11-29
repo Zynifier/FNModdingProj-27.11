@@ -241,6 +241,8 @@ class ABuildingActor : public AActor, public IFortInteractInterface, public INav
 {
 	GENERATED_BODY()
 
+	friend class ABuildingSMActor;
+
 public:
 	UFUNCTION(BlueprintCallable, Category="Tags")
 	FORTNITEGAME_API void AddEditorOnlyInstanceGameplayTags(const FGameplayTagContainer& NewTags);
@@ -783,6 +785,12 @@ protected:
 
 	UFUNCTION(BlueprintCallable)
 	FORTNITEGAME_API void SetUsesDayPhaseChange(bool bUseDayPhase);
+
+	FORTNITEGAME_API virtual void NativeOnDayPhaseChanged(EFortDayPhase CurrentDayPhase, EFortDayPhase PreviousDayPhase, bool bAtCreation);
+
+	FORTNITEGAME_API virtual bool UsesDayPhaseChange() const;
+
+	FORTNITEGAME_API void RegisterForDayPhaseChange();
 
 	UFUNCTION(BlueprintCallable, Category="Building")
 	FORTNITEGAME_API virtual void SnapDmgVisualsToCurrentHealth();

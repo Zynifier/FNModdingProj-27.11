@@ -35,6 +35,7 @@ public class FortniteGame : ModuleRules
 			"AnimationLayeringRuntime",
 			"AnimationSharing",
 			"AssembledMeshSystem",
+			"AssetRegistry",
 			"AudioExtensions",
 			"AudioGameplay",
 			"AudioGameplayVolume",
@@ -127,8 +128,10 @@ public class FortniteGame : ModuleRules
 			"PhaseCommits",
 			"PhysicsCore",
 			"PlayspaceSystem",
+			"Projects",
 			"ProxyTable",
 			"Rejoin",
+			"RenderCore",
 			"ReplicationGraph",
 			"SidecarSys",
 			"SignificanceManager",
@@ -156,6 +159,7 @@ public class FortniteGame : ModuleRules
 		{
 			PrivateDependencyModuleNames.AddRange(new string[]
 			{
+				"Blutility",
 				"SourceControl",
 				"UnrealEd",
 			});

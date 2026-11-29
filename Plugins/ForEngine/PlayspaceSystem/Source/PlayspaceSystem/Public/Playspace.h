@@ -81,7 +81,11 @@ class APlayspace : public AInfo
 {
 	GENERATED_BODY()
 
+	friend class UPlayspaceLibrary;
+
 public:
+	PLAYSPACESYSTEM_API AGameplayVolume* GetBoundGameplayVolume() const;
+
 	UPROPERTY(BlueprintAssignable, Category="Playspace")
 	FNotifyPlayspaceUserAdded NotifyPlayspaceUserAdded;
 

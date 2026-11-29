@@ -2,6 +2,13 @@
 
 #include "Athena/FortPlayerStateAthena.h"
 #include "Net/UnrealNetwork.h"
+#include "Athena/FortGameStateAthena.h"
+#include "Building/FortVolume.h"
+#include "Building/FortSpatialGameplayInterface.h"
+#include "Building/FortVolumeManager.h"
+#include "Playspace.h"
+#include "PlayspaceLibrary.h"
+#include "Engine/World.h"
 
 bool AFortPlayerStateAthena::CanBeResurrected() const
 {
@@ -419,4 +426,36 @@ void AFortPlayerStateAthena::GetLifetimeReplicatedProps(TArray<FLifetimeProperty
 	DOREPLIFETIME(AFortPlayerStateAthena, SquadSizeIncrements);
 	DOREPLIFETIME(AFortPlayerStateAthena, SquadSizeDecrements);
 	DOREPLIFETIME(AFortPlayerStateAthena, PersistenceErrorType);
+}
+
+AFortVolume* AFortPlayerStateAthena::GetCreativeIslandVolume() const
+{
+	IFortSpatialGameplayInterface* SpatialGameplayInterface = nullptr;
+	if (IsValid(this))
+	{
+		AFortVolume* Volume = nullptr;
+		if (AFortVolumeManager* VolumeManager = AFortVolumeManager::GetVolumeManagerForWorldContext(this))
+		{
+			Volume = VolumeManager->GetVolumeForPlayerState(this);
+		}
+
+		if (Volume != nullptr)
+		{
+			SpatialGameplayInterface = Volume;
+		}
+		else
+		{
+			if (APlayspace* Playspace = UPlayspaceLibrary::GetPlayspaceForUser(this, GetUniqueId()))
+			{
+				SpatialGameplayInterface = Cast<IFortSpatialGameplayInterface>(Playspace);
+			}
+		}
+	}
+
+	if (SpatialGameplayInterface == nullptr)
+	{
+		return nullptr;
+	}
+
+	return Cast<AFortVolume>(SpatialGameplayInterface->_getUObject());
 }

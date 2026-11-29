@@ -1,6 +1,23 @@
 // Copyright Epic Games, Inc. All Rights Reserved.
 
 #include "AI/FortAIEncounterInfo.h"
+#include "AI/FortAIController.h"
+#include "AI/FortAIDirector.h"
+#include "Engine/World.h"
+#include "Pawns/FortAIPawn.h"
+
+void UFortAIEncounterInfo::NukeWaves()
+{
+	for (FConstControllerIterator It = MyAIDirector->GetWorld()->GetControllerIterator(); It; ++It)
+	{
+		AFortAIController* AIController = Cast<AFortAIController>(It->Get());
+		if (AIController && AIController->MyFortPawn && AIController->MyFortPawn->EncounterInfo == this)
+		{
+			AIController->MyFortPawn->bUsesDBNO = false;
+			AIController->MyFortPawn->DelayedSuicide(1.5f);
+		}
+	}
+}
 
 UFortAIAssignment* UFortAIEncounterInfo::CreateEncounterAssignment(UFortAIAssignmentSettings* AssignmentSettings, AActor* GoalActor)
 {

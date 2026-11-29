@@ -43,6 +43,14 @@ void AFortAIController::LockMovementResource()
 {
 }
 
+void AFortAIController::NotifyMorning()
+{
+}
+
+void AFortAIController::NotifyNightFall()
+{
+}
+
 void AFortAIController::OnActorGoalDestroyed(AActor* DestroyedActor)
 {
 }

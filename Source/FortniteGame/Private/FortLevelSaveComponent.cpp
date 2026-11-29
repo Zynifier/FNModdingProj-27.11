@@ -104,3 +104,17 @@ void UFortLevelSaveComponent::GetLifetimeReplicatedProps(TArray<FLifetimePropert
 	DOREPLIFETIME(UFortLevelSaveComponent, bOptedInForDeviceUpgrades);
 	DOREPLIFETIME(UFortLevelSaveComponent, bOptedInForMemorySystemUpgrades);
 }
+
+void UFortLevelSaveComponent::GetProjectID(FString& OutProjectId) const
+{
+	if (LoadedPlotInstanceId.Len() > 0)
+	{
+		OutProjectId = LoadedPlotInstanceId;
+		return;
+	}
+
+	if (LoadedLinkData.ProjectId.Len() > 0)
+	{
+		OutProjectId = LoadedLinkData.ProjectId;
+	}
+}

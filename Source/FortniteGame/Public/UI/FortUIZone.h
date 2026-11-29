@@ -104,6 +104,8 @@ protected:
 	UPROPERTY(Transient)
 	TSoftObjectPtr<USlateBrushAsset> ActorCanvasElevationBrush;
 
+	bool bShowTimeOfDayDebugInfo = false;
+
 	UPROPERTY(Transient)
 	TArray<TObjectPtr<UFortSpottedActorIndicator>> SpottedActorIndicators;
 

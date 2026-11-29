@@ -2,6 +2,45 @@
 
 #include "Pawns/FortPawn.h"
 #include "Net/UnrealNetwork.h"
+#include "Net/Core/PushModel/PushModel.h"
+#include "Engine/World.h"
+#include "GameFramework/Controller.h"
+#include "Sound/SoundBase.h"
+#include "TimerManager.h"
+#include "Sound/FortFeedbackManager.h"
+#include "FortKismetLibrary.h"
+#include "Abilities/FortAbilityTypes.h"
+#include "AbilitySystemComponent.h"
+#include "Kismet/GameplayStatics.h"
+#include "Components/AudioComponent.h"
+
+DEFINE_LOG_CATEGORY_STATIC(LogFortFeedback, Log, All);
+
+static void ResetSpokenLine(FFortSpokenLine& SpokenLine)
+{
+	SpokenLine.Audio = nullptr;
+	SpokenLine.Addressee = nullptr;
+	SpokenLine.AnimMontage = nullptr;
+	SpokenLine.AnimSequence = nullptr;
+	SpokenLine.BroadcastFilter = FFBF_None_Max;
+	SpokenLine.Delay = 0.0f;
+	SpokenLine.bInterruptCurrentLine = true;
+	SpokenLine.bCanBeInterrupted = true;
+	SpokenLine.bCanQue = true;
+}
+
+static bool SpokenLinesDiffer(const FFortSpokenLine& A, const FFortSpokenLine& B)
+{
+	return A.Audio != B.Audio
+		|| A.AnimMontage != B.AnimMontage
+		|| A.AnimSequence != B.AnimSequence
+		|| A.Addressee != B.Addressee
+		|| A.BroadcastFilter != B.BroadcastFilter
+		|| A.Delay != B.Delay
+		|| A.bInterruptCurrentLine != B.bInterruptCurrentLine
+		|| A.bCanBeInterrupted != B.bCanBeInterrupted
+		|| A.bCanQue != B.bCanQue;
+}
 
 UActorComponent* AFortPawn::AddDynamicComponentByClass(TSubclassOf<UActorComponent> ComponentClass)
 {
@@ -117,6 +156,156 @@ void AFortPawn::ExitSkyTube(AFortSkyTube* SkyTube, bool& bOutIsLastTube)
 
 void AFortPawn::ForceKill(FGameplayTag DeathReason, AController* KillerController, AActor* KillerActor)
 {
+	if (GetLocalRole() == ROLE_Authority && !bIsDying && !bIsForceKilling)
+	{
+		if (KillerController != nullptr)
+		{
+			LastHitBy = nullptr;
+		}
+
+		FGameplayTagContainer DeathReasons(DeathReason.IsValid() ? DeathReason : FGameplayTag::RequestGameplayTag(TEXT("Gameplay.Effect.InstantDeath")));
+		ForceKill(DeathReasons, KillerController, KillerActor);
+	}
+}
+
+void AFortPawn::ForceKillByTag(const FGameplayTag& DeathReason, AController* KillerController, AActor* KillerActor)
+{
+	ForceKill(FGameplayTagContainer(DeathReason), KillerController, KillerActor);
+}
+
+void AFortPawn::KillPawn(APawn* KillerPawn)
+{
+	if (GetLocalRole() == ROLE_Authority && !bIsDying)
+	{
+		AController* KillerController = nullptr;
+		if (KillerPawn != nullptr)
+		{
+			KillerController = KillerPawn->GetController();
+			LastHitBy = nullptr;
+		}
+
+		ForceKillByTag(FGameplayTag::RequestGameplayTag(TEXT("Gameplay.Effect.InstantDeath")), KillerController, nullptr);
+	}
+}
+
+void AFortPawn::Suicide()
+{
+	KillPawn(this);
+}
+
+UFortFeedbackBank* AFortPawn::GetFeedbackBank() const
+{
+	return DefaultFeedback;
+}
+
+float AFortPawn::GetFeedbackEventLastPlayedTime(FName EventName) const
+{
+	const float* LastPlayedTime = FeedbackEventLastPlayedTimes.Find(EventName);
+	return LastPlayedTime != nullptr ? *LastPlayedTime : -1.0f;
+}
+
+void AFortPawn::SetFeedbackEventLastPlayedTime(FName EventName, float Time)
+{
+	FeedbackEventLastPlayedTimes.Add(EventName, Time);
+}
+
+void AFortPawn::Spot()
+{
+	if (!bSpotted)
+	{
+		bSpotted = true;
+		MARK_PROPERTY_DIRTY_FROM_NAME(AFortPawn, bSpotted, this);
+	}
+
+	UWorld* World = GetWorld();
+	if (ensure(World != nullptr))
+	{
+		FTimerManager& TimerManager = World->GetTimerManager();
+		TimerManager.SetTimer(SpottedTimerHandle, FTimerDelegate::CreateUObject(this, &AFortPawn::OnStaySpottedTimeExpired), StaySpottedTime, false, -1.0f);
+	}
+}
+
+void AFortPawn::OnStaySpottedTimeExpired()
+{
+	if (bSpotted)
+	{
+		bSpotted = false;
+		MARK_PROPERTY_DIRTY_FROM_NAME(AFortPawn, bSpotted, this);
+	}
+}
+
+void AFortPawn::FinishReplicatedSpokenLine(int32 ChordIndex)
+{
+	MARK_PROPERTY_DIRTY_FROM_NAME(AFortPawn, VocalChords, this);
+	ResetSpokenLine(VocalChords[ChordIndex].ReplicatedSpokenLine);
+}
+
+bool AFortPawn::PlayFeedbackLine(const FFortSpokenLine& Line, bool bAllowReplication)
+{
+	if (bAllowReplication && IsNetMode(NM_DedicatedServer))
+	{
+		MARK_PROPERTY_DIRTY_FROM_NAME(AFortPawn, VocalChords, this);
+		VocalChords[0].ReplicatedSpokenLine = Line;
+		FTimerManager& TimerManager = GetWorldTimerManager();
+		const float Duration = VocalChords[0].ReplicatedSpokenLine.Audio->GetDuration();
+		const float Delay = GetActorTimeDilation() * Duration * 0.9f;
+		TimerManager.SetTimer(VocalChords[0].LineTimerHandle, FTimerDelegate::CreateUObject(this, &AFortPawn::FinishReplicatedSpokenLine, 0), Delay, false, -1.0f);
+		return true;
+	}
+
+	if (Line.Audio != nullptr)
+	{
+		if (bAllowReplication)
+		{
+			MARK_PROPERTY_DIRTY_FROM_NAME(AFortPawn, VocalChords, this);
+			VocalChords[0].ReplicatedSpokenLine = Line;
+			OnRep_VocalChords();
+			return true;
+		}
+
+		return PlaySpokenLineLocal(Line);
+	}
+
+	return false;
+}
+
+bool AFortPawn::PlaySpokenLineLocal(const FFortSpokenLine& Line)
+{
+	if (VocalChords[0].PendingSpokenLine.Audio != nullptr)
+	{
+		if (!Line.bInterruptCurrentLine || !VocalChords[0].PendingSpokenLine.bCanBeInterrupted)
+		{
+			return false;
+		}
+
+		FTimerManager& TimerManager = GetWorldTimerManager();
+		MARK_PROPERTY_DIRTY_FROM_NAME(AFortPawn, VocalChords, this);
+		FFortPawnVocalChord& Chord = VocalChords[0];
+		if (TimerManager.TimerExists(Chord.LineTimerHandle))
+		{
+			TimerManager.ClearTimer(Chord.LineTimerHandle);
+		}
+
+		Chord.LineTimerHandle.Invalidate();
+	}
+
+	MARK_PROPERTY_DIRTY_FROM_NAME(AFortPawn, VocalChords, this);
+	VocalChords[0].PendingSpokenLine = Line;
+	if (VocalChords[0].PendingSpokenLine.Audio == nullptr)
+	{
+		return false;
+	}
+
+	if (VocalChords[0].PendingSpokenLine.Delay <= 0.0f)
+	{
+		PlayPendingSpokenLine(0);
+		return true;
+	}
+
+	FTimerManager& TimerManager = GetWorldTimerManager();
+	const float Delay = VocalChords[0].PendingSpokenLine.Delay;
+	TimerManager.SetTimer(VocalChords[0].LineTimerHandle, FTimerDelegate::CreateUObject(this, &AFortPawn::PlayPendingSpokenLine, 0), Delay, false, -1.0f);
+	return true;
 }
 
 void AFortPawn::GameplayCue(EGameplayCueEvent::Type EventType, FGameplayCueParameters Parameters)
@@ -780,6 +969,25 @@ void AFortPawn::OnRep_TeleportCounter()
 
 void AFortPawn::OnRep_VocalChords()
 {
+	AFortFeedbackManager* FeedbackManager = AFortFeedbackManager::GetFeedbackManager(this);
+	MARK_PROPERTY_DIRTY_FROM_NAME(AFortPawn, VocalChords, this);
+	for (int32 ChordIndex = 0; ChordIndex < VocalChords.Num(); ++ChordIndex)
+	{
+		FFortPawnVocalChord& Chord = VocalChords[ChordIndex];
+		if (Chord.FeedbackAudioComponent != nullptr && Chord.ReplicatedSpokenLine.Audio != nullptr)
+		{
+			if (SpokenLinesDiffer(Chord.CurrentSpokenLine, Chord.ReplicatedSpokenLine))
+			{
+				PlaySpokenLineLocal(Chord.ReplicatedSpokenLine);
+				if (FeedbackManager)
+				{
+					FeedbackManager->RegisterSpokenLineAssets(Chord.ReplicatedSpokenLine);
+				}
+			}
+		}
+
+		ResetSpokenLine(Chord.ReplicatedSpokenLine);
+	}
 }
 
 void AFortPawn::OnRep_WeaponActivated()
@@ -1068,6 +1276,13 @@ void AFortPawn::TriggerAnimInputEvent(const UFortAnimInputEvent* AnimInputEvent)
 
 void AFortPawn::TriggerFeedbackEvent(FName EventName, AFortPawn* InstigatorPawn, AFortPawn* Recipient, float OverriddenDelay)
 {
+	AFortFeedbackManager* FeedbackManager = AFortFeedbackManager::GetFeedbackManager(this);
+	if (FeedbackManager != nullptr)
+	{
+		FFortFeedbackHandle Handle;
+		Handle.EventName = EventName;
+		UFortKismetLibrary::TriggerFeedbackEvent(FeedbackManager, Handle, InstigatorPawn, Recipient, OverriddenDelay, true, true);
+	}
 }
 
 void AFortPawn::UnlinkAnimLayer(TSubclassOf<UAnimInstance> AnimLayer)
@@ -1191,4 +1406,197 @@ void AFortPawn::BeginNativeAction(const FGameplayTag& NativeAction)
 
 void AFortPawn::EndNativeAction(const FGameplayTag& NativeAction)
 {
+}
+
+bool AFortPawn::IsSpokenLinePlaying(int32 ChordIndex)
+{
+	if (ChordIndex < 0 || ChordIndex >= VocalChords.Num())
+	{
+		return false;
+	}
+
+	FFortPawnVocalChord& Chord = VocalChords[ChordIndex];
+	if (Chord.CurrentSpokenLine.Audio == nullptr)
+	{
+		return false;
+	}
+
+	if (Chord.FeedbackAudioComponent == nullptr)
+	{
+		return false;
+	}
+
+	return Chord.FeedbackAudioComponent->IsPlaying();
+}
+
+void AFortPawn::FinishCurrentSpokenLine(int32 ChordIndex)
+{
+	MARK_PROPERTY_DIRTY_FROM_NAME(AFortPawn, VocalChords, this);
+	FFortPawnVocalChord& Chord = VocalChords[ChordIndex];
+	if (Chord.FeedbackAudioComponent != nullptr)
+	{
+		Chord.FeedbackAudioComponent->Deactivate();
+	}
+
+	FTimerManager& TimerManager = GetWorldTimerManager();
+	if (TimerManager.TimerExists(Chord.CurrentLineTimerHandle))
+	{
+		TimerManager.ClearTimer(Chord.CurrentLineTimerHandle);
+	}
+
+	Chord.CurrentLineTimerHandle.Invalidate();
+	ResetSpokenLine(Chord.CurrentSpokenLine);
+	if (Chord.QueuedSpokenLine.Audio != nullptr)
+	{
+		FFortSpokenLine QueuedLine = Chord.QueuedSpokenLine;
+		ResetSpokenLine(Chord.QueuedSpokenLine);
+		PlayFeedbackLine(QueuedLine, true);
+	}
+}
+
+void AFortPawn::PlayPendingSpokenLine(int32 ChordIndex)
+{
+	MARK_PROPERTY_DIRTY_FROM_NAME(AFortPawn, VocalChords, this);
+	FFortSpokenLine Line = VocalChords[ChordIndex].PendingSpokenLine;
+	ResetSpokenLine(VocalChords[ChordIndex].PendingSpokenLine);
+	if (Line.Audio == nullptr || !SpokenLinesDiffer(VocalChords[ChordIndex].CurrentSpokenLine, Line))
+	{
+		return;
+	}
+
+	if (!IsSpokenLinePlaying(ChordIndex) || (Line.bInterruptCurrentLine && VocalChords[ChordIndex].CurrentSpokenLine.bCanBeInterrupted))
+	{
+		VocalChords[ChordIndex].CurrentSpokenLine = Line;
+		if (UAudioComponent* FeedbackAudioComponent = VocalChords[ChordIndex].FeedbackAudioComponent)
+		{
+			if (FeedbackAudioComponent->IsPlaying())
+			{
+				FeedbackAudioComponent->Deactivate();
+			}
+		}
+
+		const bool bDeadOrDestroyed = GetHealth() <= 0.0f || bIsDying || !IsValid(this);
+		if (bDeadOrDestroyed)
+		{
+			const FVector SoundLocation = RootComponent != nullptr ? RootComponent->GetComponentLocation() : FVector::ZeroVector;
+			UGameplayStatics::PlaySoundAtLocation(this, VocalChords[ChordIndex].CurrentSpokenLine.Audio, SoundLocation, FRotator::ZeroRotator, 1.0f, 1.0f, 0.0f);
+		}
+		else if (UAudioComponent* FeedbackAudioComponent = VocalChords[ChordIndex].FeedbackAudioComponent)
+		{
+			FeedbackAudioComponent->SetSound(VocalChords[ChordIndex].CurrentSpokenLine.Audio);
+			FeedbackAudioComponent->Activate();
+		}
+
+		if (!IsNetMode(NM_DedicatedServer) && VocalChords[ChordIndex].CurrentSpokenLine.AnimMontage != nullptr)
+		{
+			PlayAnimMontage(VocalChords[ChordIndex].CurrentSpokenLine.AnimMontage, 1.0f, NAME_None);
+		}
+
+		const float Duration = VocalChords[ChordIndex].CurrentSpokenLine.Audio->GetDuration();
+		if (Duration == 0.0f)
+		{
+			UE_LOG(LogFortFeedback, Warning, TEXT("Zero-length speech %s"), *GetNameSafe(VocalChords[ChordIndex].CurrentSpokenLine.Audio));
+			FinishCurrentSpokenLine(ChordIndex);
+		}
+		else
+		{
+			FTimerManager& TimerManager = GetWorldTimerManager();
+			TimerManager.SetTimer(VocalChords[ChordIndex].CurrentLineTimerHandle, FTimerDelegate::CreateUObject(this, &AFortPawn::FinishCurrentSpokenLine, ChordIndex), Duration, false, -1.0f);
+			UE_LOG(LogFortFeedback, Log, TEXT("Playing speech %s"), *GetNameSafe(VocalChords[ChordIndex].CurrentSpokenLine.Audio));
+		}
+	}
+	else if (Line.bCanQue)
+	{
+		VocalChords[ChordIndex].QueuedSpokenLine = Line;
+		UE_LOG(LogFortFeedback, Log, TEXT("Speech %s aimed towards %s was queued"), *GetNameSafe(Line.Audio), *GetNameSafe(Line.Addressee));
+	}
+}
+
+void AFortPawn::TriggerDiedFeedback(const FGameplayTagContainer& DamageTags, AController* InstigatedBy)
+{
+	if (DamageTags.HasTag(FGameplayTag::RequestGameplayTag(TEXT("Gameplay.Effect.InstantDeath.Silent"))))
+	{
+		AFortFeedbackManager* FeedbackManager = AFortFeedbackManager::GetFeedbackManager(this);
+		if (FeedbackManager != nullptr)
+		{
+			AFortPawn* InstigatorPawn = InstigatedBy != nullptr ? Cast<AFortPawn>(InstigatedBy->GetPawn()) : nullptr;
+			FFortFeedbackHandle Handle;
+			Handle.EventName = FName(TEXT("Died"));
+			UFortKismetLibrary::TriggerFeedbackEvent(FeedbackManager, Handle, InstigatorPawn, this, -1.0f, true, true);
+		}
+	}
+}
+
+void AFortPawn::ForceKill(FGameplayTagContainer DeathReasons, AController* KillerController, AActor* KillerActor)
+{
+	if (bIsForceKilling)
+	{
+		return;
+	}
+
+	bIsForceKilling = true;
+	if (GetLocalRole() == ROLE_Authority && !bIsDying)
+	{
+		UAbilitySystemComponent* AbilitySystem = GetAbilitySystemComponent();
+		FGameplayEffectContextHandle EffectContext;
+		if (AbilitySystem != nullptr)
+		{
+			EffectContext = AbilitySystem->MakeEffectContext();
+			FGameplayEffectContext* RawContext = EffectContext.Get();
+			if (RawContext != nullptr && RawContext->GetScriptStruct()->IsChildOf(FFortGameplayEffectContext::StaticStruct()))
+			{
+				static_cast<FFortGameplayEffectContext*>(RawContext)->bIsFatalHit = true;
+				RawContext->AddInstigator(KillerController, KillerActor);
+			}
+		}
+
+		FGameplayEffectSpec Spec(GetDefault<UGameplayEffect>(), EffectContext);
+		HandleKilled(0.0f, DeathReasons, Spec, Spec.GetEffectContext(), KillerController, KillerActor);
+		if (AbilitySystem != nullptr)
+		{
+			const bool bSilent = DeathReasons.HasTag(FGameplayTag::RequestGameplayTag(TEXT("Gameplay.Effect.InstantDeath.Silent")))
+				|| DeathReasons.HasTag(FGameplayTag::RequestGameplayTag(TEXT("Gameplay.Effect.InstantDeath.PersistentUpdate")))
+				|| DeathReasons.HasTag(FGameplayTag::RequestGameplayTag(TEXT("Gameplay.Effect.InstantDeath.Silent.SwitchingToSpectate")));
+			if (!bSilent)
+			{
+				AbilitySystem->ExecuteGameplayCue(FGameplayTag::RequestGameplayTag(TEXT("GameplayCue.InstantDeath")), EffectContext);
+			}
+		}
+	}
+
+	bIsForceKilling = false;
+}
+
+void AFortPawn::HandleKilled(float Damage, const FGameplayTagContainer& DamageTags, const FGameplayEffectSpec& Spec, const FGameplayEffectContextHandle& EffectContext, AController* InstigatedBy, AActor* DamageCauser)
+{
+	TriggerDiedFeedback(DamageTags, InstigatedBy);
+	HandleDeath(Damage, DamageTags, EffectContext, InstigatedBy, DamageCauser);
+}
+
+void AFortPawn::HandleDeath(float Damage, const FGameplayTagContainer& DamageTags, const FGameplayEffectContextHandle& EffectContext, AController* InstigatedBy, AActor* DamageCauser)
+{
+	NetUpdateFrequency = GetDefault<AFortPawn>()->NetUpdateFrequency;
+	DeathTags = DamageTags;
+	if (!bIsDying)
+	{
+		bIsDying = true;
+		MARK_PROPERTY_DIRTY_FROM_NAME(AFortPawn, bIsDying, this);
+	}
+
+	if (CurrentSkyTube != nullptr)
+	{
+		OverlappedSkyTubes.Empty();
+		bool bIsLastTube = false;
+		ExitSkyTube(CurrentSkyTube, bIsLastTube);
+	}
+
+	HandleIsDying();
+
+	FHitResult HitInfo;
+	FVector Momentum = FVector::ZeroVector;
+	OnDeathServer(Damage, DamageTags, Momentum, HitInfo, InstigatedBy, DamageCauser, FGameplayEffectContextHandle(EffectContext));
+	if (OnDied.IsBound())
+	{
+		OnDied.Broadcast(this, Damage, InstigatedBy, DamageCauser, HitInfo.ImpactPoint, HitInfo.GetComponent(), HitInfo.BoneName, Momentum);
+	}
 }

@@ -2,6 +2,16 @@
 
 #include "Player/FortPlayerControllerSpectating.h"
 #include "Net/UnrealNetwork.h"
+#include "Replay/FortReplayTypes.h"
+#include "Player/FortPlayerState.h"
+#include "Pawns/FortPlayerPawn.h"
+#include "Components/FortPawnOverrideComponent.h"
+#include "Athena/FortAthenaVehicle.h"
+
+bool AFortPlayerControllerSpectating::IsUsingDroneCamera() const
+{
+	return CurrentCameraType == ESpectatorCameraType::DroneFree || CurrentCameraType == ESpectatorCameraType::DroneFollow || CurrentCameraType == ESpectatorCameraType::DroneAttach;
+}
 
 void AFortPlayerControllerSpectating::AdjustNormalizedDistanceToPlayer(const float Val)
 {
@@ -189,4 +199,39 @@ void AFortPlayerControllerSpectating::GetLifetimeReplicatedProps(TArray<FLifetim
 {
 	Super::GetLifetimeReplicatedProps(OutLifetimeProps);
 	DOREPLIFETIME(AFortPlayerControllerSpectating, FollowedPlayerRemoteClientInfo);
+}
+
+AActor* AFortPlayerControllerSpectating::GetFollowedPlayerViewTarget(const bool bPawnOnly) const
+{
+	AFortPlayerState* FollowedPlayer = GetFollowedPlayer();
+	AFortPlayerPawn* CurrentPawn = FollowedPlayer ? FollowedPlayer->GetCurrentPawn() : nullptr;
+	if (bPawnOnly || CurrentPawn == nullptr)
+	{
+		return CurrentPawn;
+	}
+
+	if (CurrentPawn->CurrentVehicle != nullptr && CurrentPawn->CurrentVehicle->IsA(AFortAthenaVehicle::StaticClass()))
+	{
+		return CurrentPawn->CurrentVehicle;
+	}
+
+	TInlineComponentArray<UFortPawnOverrideComponent*> PawnOverrideComponents;
+	if (IsValid(CurrentPawn))
+	{
+		CurrentPawn->GetComponents(PawnOverrideComponents);
+	}
+
+	for (UFortPawnOverrideComponent* PawnOverrideComponent : PawnOverrideComponents)
+	{
+		if (PawnOverrideComponent->IsRegistered())
+		{
+			AActor* ViewTargetOverride = nullptr;
+			if (PawnOverrideComponent->GetViewTargetOverride(ViewTargetOverride))
+			{
+				return ViewTargetOverride;
+			}
+		}
+	}
+
+	return CurrentPawn;
 }

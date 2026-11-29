@@ -94,6 +94,13 @@ class AFortAthenaMutator : public AFortGameplayMutator
 	GENERATED_BODY()
 
 public:
+	FORTNITEGAME_API void NotifyPlayerInit(APlayerController* Player);
+	FORTNITEGAME_API virtual bool ShouldHandleInitNewPlayer(APlayerController* Player);
+	virtual void HandleInitNewPlayer(APlayerController* Player) {}
+	virtual EFortMutatorReturnValue GetSkyLightCubemapOverride(bool& bOutOverrideSkyLightCubemap) { return EFortMutatorReturnValue::Ignore; }
+	virtual EFortMutatorReturnValue GetTimeOfDayOverride(bool& bOutOverrideTimeOfDay, bool& bOutRandomTimeOfDay, float& OutTimeOfDay, float& OutTimeOfDaySpeed) { return EFortMutatorReturnValue::Ignore; }
+	virtual EFortMutatorReturnValue GetLightingOverrides(TOptional<float>& OutLightIntensity, TOptional<FLinearColor>& OutLightColor, TOptional<float>& OutSkyLightIntensity, TOptional<FLinearColor>& OutSkyLightColor, TOptional<float>& OutFogDensity, TOptional<float>& OutFogStartDistance, TOptional<FLinearColor>& OutFogColor, TOptional<TSubclassOf<AActor>>& OutPostProcessActorClass) { return EFortMutatorReturnValue::Ignore; }
+
 	UFUNCTION(BlueprintCallable, Category="Mutator", meta=(DeterminesOutputType="MutatorClass", WorldContext="ContextObject"))
 	static FORTNITEGAME_API AFortGameplayMutator* GetGameplayMutatorByClass(const UObject* ContextObject, const TSubclassOf<AFortGameplayMutator> MutatorClass);
 
@@ -102,6 +109,8 @@ public:
 
 	UPROPERTY(EditAnywhere, Category="FortAthenaMutator")
 	uint8 bMutatesGameState : 1;
+
+	uint8 bOnlyNotifyPlayerInitOnce : 1;
 
 protected:
 	UPROPERTY(Transient)

@@ -834,6 +834,8 @@ public:
 	UFUNCTION(BlueprintCallable, BlueprintAuthorityOnly, Category="Building")
 	FORTNITEGAME_API virtual void SetMirrored(bool bIsMirrored);
 
+	FORTNITEGAME_API void SetStaticMesh(UStaticMesh* NewStaticMesh);
+
 	UFUNCTION(BlueprintCallable, meta=(BlueprintSetter))
 	FORTNITEGAME_API void SetNoCameraCollision(bool bValue);
 

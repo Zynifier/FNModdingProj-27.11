@@ -19,6 +19,7 @@ class AActor;
 class ABuildingActor;
 class AController;
 class AFortAIPawn;
+class AFortAthenaMutator;
 class AFortAthenaAIBotController;
 class AFortAthenaSpawningPolicyManager;
 class AFortGameplayMutator;
@@ -293,6 +294,17 @@ UDELEGATE()
 DECLARE_DYNAMIC_MULTICAST_DELEGATE(FOnMapInfoInitialized);
 
 public:
+	AFortGameModeAthena(const FObjectInitializer& ObjectInitializer);
+
+	virtual TSubclassOf<AGameSession> GetGameSessionClass() const override;
+	virtual FString InitNewPlayer(APlayerController* NewPlayerController, const FUniqueNetIdRepl& UniqueId, const FString& Options, const FString& Portal = TEXT("")) override;
+	virtual void HandleMatchHasStarted() override;
+	virtual bool IsGameReadyToSelectLoot() const override;
+	virtual bool ShouldCreateTaggedActorsManager() const override;
+	virtual void OnPlaylistDataLoaded();
+
+	void GetMutators(TArray<AFortAthenaMutator*>& OutMutators, bool bOnlyActive) const;
+
 	UFUNCTION(BlueprintCallable, BlueprintPure=false)
 	void AddAIClassToReplicationGraph(TSubclassOf<AFortPawn> NewAIClass) const;
 
@@ -343,6 +355,8 @@ public:
 
 	UFUNCTION(BlueprintCallable)
 	void SetTimeOfDayManagerGameplayOverride(TSubclassOf<AInfo> TimeOfDayManagerClass);
+
+	virtual TSubclassOf<AInfo> GetTimeOfDayManagerClass() const override;
 
 	UFUNCTION(BlueprintPure)
 	bool ShouldForceSpawnInsideOfVolume() const;
@@ -619,6 +633,16 @@ protected:
 	FOnPlaylistLootTablesApplied OnPlaylistLootTablesAppliedDelegate;
 
 private:
+	FTimerHandle FailedToStartMatchTimerHandle;
+
+	FTimerHandle OrphanedServerCheckTimerHandle;
+
+	uint8 bUnknownFlag4616_2 : 1;
+
+	uint8 bAttemptedTeamChange : 1;
+
+	uint8 bPlaylistDataLoaded : 1;
+
 	UPROPERTY(Config)
 	uint8 MaxOpenInventoryLockFailRetries;
 

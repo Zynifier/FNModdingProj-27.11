@@ -1,6 +1,7 @@
 // Copyright Epic Games, Inc. All Rights Reserved.
 
 #include "Building/BuildingActor.h"
+#include "FortTimeOfDayManagerInterface.h"
 #include "Net/UnrealNetwork.h"
 
 void ABuildingActor::AddEditorOnlyInstanceGameplayTags(const FGameplayTagContainer& NewTags)
@@ -246,6 +247,11 @@ void ABuildingActor::OnBuildingActorInitialized_Implementation(EFortBuildingInit
 
 void ABuildingActor::OnDayPhaseChanged_Implementation(EFortDayPhase CurrentDayPhase, EFortDayPhase PreviousDayPhase, bool bAtCreation)
 {
+	NativeOnDayPhaseChanged(CurrentDayPhase, PreviousDayPhase, bAtCreation);
+}
+
+void ABuildingActor::NativeOnDayPhaseChanged(EFortDayPhase CurrentDayPhase, EFortDayPhase PreviousDayPhase, bool bAtCreation)
+{
 }
 
 void ABuildingActor::OnRep_AbilitySystemComponent()
@@ -375,6 +381,42 @@ void ABuildingActor::SetTeam(uint8 InTeam)
 
 void ABuildingActor::SetUsesDayPhaseChange(bool bUseDayPhase)
 {
+	if (bUsesDayPhaseChange != bUseDayPhase)
+	{
+		const bool bWasUsingDayPhaseChange = bUsesDayPhaseChange;
+		bUsesDayPhaseChange = bUseDayPhase;
+
+		if (bWasUsingDayPhaseChange)
+		{
+			if (bRegisteredForDayPhaseChange)
+			{
+				IFortTimeOfDayManagerInterface::UnregisterForDayPhaseChanges(this);
+				bRegisteredForDayPhaseChange = false;
+			}
+		}
+		else if (bWorldReadyCalled)
+		{
+			if (UsesDayPhaseChange() && !bRegisteredForDayPhaseChange)
+			{
+				RegisterForDayPhaseChange();
+			}
+		}
+	}
+}
+
+bool ABuildingActor::UsesDayPhaseChange() const
+{
+	return bUsesDayPhaseChange;
+}
+
+void ABuildingActor::RegisterForDayPhaseChange()
+{
+	if (!bRegisteredForDayPhaseChange)
+	{
+		FDayNightPhaseChangeBlueprintEventSignature DayPhaseChangedDelegate;
+		DayPhaseChangedDelegate.BindDynamic(this, &ABuildingActor::OnDayPhaseChanged);
+		bRegisteredForDayPhaseChange = IFortTimeOfDayManagerInterface::RegisterForDayPhaseChanges(this, DayPhaseChangedDelegate);
+	}
 }
 
 bool ABuildingActor::ShouldDie_Implementation(float Damage, AController* EventInstigator, AActor* DamageCauser)

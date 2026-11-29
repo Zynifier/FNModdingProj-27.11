@@ -2,6 +2,8 @@
 
 #include "Building/BuildingSMActor.h"
 #include "Net/UnrealNetwork.h"
+#include "Net/Core/PushModel/PushModel.h"
+#include "Engine/StaticMesh.h"
 
 void ABuildingSMActor::AddToGrid(const bool bFromDynamicBuilder)
 {
@@ -410,6 +412,19 @@ void ABuildingSMActor::SetResourcesEarnedOverrideDelegate(FOnResourcesEarnedOver
 
 void ABuildingSMActor::SetResourceType(EFortResourceType::Type NewResourceType)
 {
+}
+
+void ABuildingSMActor::SetStaticMesh(UStaticMesh* NewStaticMesh)
+{
+	if (StaticMesh != NewStaticMesh)
+	{
+		MARK_PROPERTY_DIRTY_FROM_NAME(ABuildingSMActor, StaticMesh, this);
+		StaticMesh = NewStaticMesh;
+		MARK_PROPERTY_DIRTY_FROM_NAME(ABuildingActor, ForceMetadataRelevant, this);
+		ForceMetadataRelevant = ForceMetadataRelevant + 1;
+		ForceNetUpdate();
+		OnRep_MetaData();
+	}
 }
 
 void ABuildingSMActor::SetTextureData(const TArray<UTexture2D*>& InTextures)

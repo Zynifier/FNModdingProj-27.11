@@ -23,6 +23,7 @@
 class AActor;
 class ABuildingGameplayActorSpawnMachine;
 class AFortPlayerStateAthena;
+class AFortVolume;
 class APlayerState;
 class UAthenaGadgetItemDefinition;
 class UFortControllerComponent_TransientQuests;
@@ -355,6 +356,8 @@ public:
 
 	UFUNCTION(BlueprintPure)
 	UFortControllerComponent_TransientQuests* GetTransientQuestsComponent() const;
+
+	AFortVolume* GetCreativeIslandVolume() const;
 
 	UFUNCTION(BlueprintPure)
 	bool IsAnAthenaGameParticipant() const;

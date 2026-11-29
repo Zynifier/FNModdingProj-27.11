@@ -28,6 +28,7 @@ public class DaySequence : ModuleRules
 			"SlateCore",
 			"DeveloperSettings",
 			"MovieScene",
+			"LevelSequence",
 		});
 	}
 }

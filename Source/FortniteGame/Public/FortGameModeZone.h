@@ -67,6 +67,13 @@ class AFortGameModeZone : public AFortGameMode_InGame
 	GENERATED_BODY()
 
 public:
+	AFortGameModeZone(const FObjectInitializer& ObjectInitializer);
+
+	virtual void PreInitializeComponents() override;
+	virtual void HandleStartingNewPlayer_Implementation(APlayerController* NewPlayer) override;
+	virtual void PostLogin(APlayerController* NewPlayer) override;
+	virtual bool ShouldCreateTaggedActorsManager() const;
+
 	UFUNCTION(BlueprintCallable, Category="Fort Game Mode")
 	AFortPlayerStartupController* GetPlayerStartupController();
 

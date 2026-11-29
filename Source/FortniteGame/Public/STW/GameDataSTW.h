@@ -637,6 +637,9 @@ class UGameDataSTW : public UPrimaryDataAsset
 	GENERATED_BODY()
 
 public:
+	FORTNITEGAME_API static UGameDataSTW* Get();
+	FORTNITEGAME_API UFortTimeOfDayData* GetFortTimeOfDayData();
+
 	UFUNCTION(BlueprintPure, Category="Game Data")
 	static float GetPersonalXpBoost();
 

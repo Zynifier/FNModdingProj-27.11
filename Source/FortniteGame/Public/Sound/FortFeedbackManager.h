@@ -4,6 +4,7 @@
 
 #include "CoreMinimal.h"
 #include "GameFramework/Actor.h"
+#include "Engine/StreamableManager.h"
 #include "FortFeedbackManager.generated.h"
 
 class AController;
@@ -199,6 +200,14 @@ public:
 	UPROPERTY(EditAnywhere, Category="Feedback")
 	TArray<FFortFeedbackLine> Lines;
 
+	virtual ~FFortFeedbackAction() = default;
+
+	virtual float GetMinReplayTime() const;
+
+	virtual float GetMinReplayTimeForSpeaker() const;
+
+	const FFortFeedbackLine* GetRandomLine(int32 Context) const;
+
 };
 
 USTRUCT()
@@ -212,6 +221,11 @@ protected:
 
 	UPROPERTY(EditAnywhere, Category="Feedback", meta=(DisplayName="Min Replay Time (This Speaker)"))
 	float MinReplayTimeForSpeaker;
+
+public:
+	virtual float GetMinReplayTime() const override;
+
+	virtual float GetMinReplayTimeForSpeaker() const override;
 
 };
 
@@ -317,20 +331,57 @@ public:
 
 };
 
+struct FFortFeedbackLineMapKeyFuncs : BaseKeyFuncs<TPair<FFortFeedbackLine, TSharedPtr<FStreamableHandle>>, FFortFeedbackLine, false>
+{
+	typedef const FFortFeedbackLine& KeyInitType;
+	typedef const TPairInitializer<const FFortFeedbackLine&, const TSharedPtr<FStreamableHandle>&>& ElementInitType;
+
+	static FORCEINLINE const FFortFeedbackLine& GetSetKey(const TPair<FFortFeedbackLine, TSharedPtr<FStreamableHandle>>& Element)
+	{
+		return Element.Key;
+	}
+
+	static FORCEINLINE bool Matches(const FFortFeedbackLine& A, const FFortFeedbackLine& B)
+	{
+		return A.Audio == B.Audio && A.AnimSequence == B.AnimSequence && A.AnimMontage == B.AnimMontage;
+	}
+
+	static FORCEINLINE uint32 GetKeyHash(const FFortFeedbackLine& Key)
+	{
+		return HashCombine(HashCombine(GetTypeHash(Key.Audio), GetTypeHash(Key.AnimSequence)), GetTypeHash(Key.AnimMontage));
+	}
+};
+
 UCLASS(BlueprintType, Blueprintable, HideCategories=("Object", "Actor", "Advanced", "Navigation", "Rendering", "Input"))
 class AFortFeedbackManager : public AActor
 {
 	GENERATED_BODY()
 
 public:
+	AFortFeedbackManager();
+
+	virtual void PostLoad() override;
+
+	virtual void PostInitializeComponents() override;
+
+	virtual void BeginPlay() override;
+
+	virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
+
+	virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
+
+	void TriggerFeedbackEvent(FFortFeedbackHandle Handle, AFortPawn* InstigatorPawn, AFortPawn* Recipient, float OverriddenDelay, bool bOverriddenQueuing, bool bAllowReplication);
+
+	void RegisterSpokenLineAssets(const FFortSpokenLine& Line);
+
 	UFUNCTION(BlueprintPure, Category="Feedback", meta=(DefaultToSelf="WorldContextObject", HidePin="WorldContextObject", WorldContext="WorldContextObject"))
 	static AFortPawn_FeedbackAnnouncer* GetAnnouncerPawn(UObject* WorldContextObject);
 
 	UFUNCTION(BlueprintPure, Category="Feedback", meta=(DefaultToSelf="WorldContextObject", HidePin="WorldContextObject", WorldContext="WorldContextObject"))
-	static AFortFeedbackManager* GetFeedbackManager(UObject* WorldContextObject);
+	static AFortFeedbackManager* GetFeedbackManager(const UObject* WorldContextObject);
 
 	UFUNCTION(BlueprintCallable, BlueprintAuthorityOnly, Category="Feedback")
-	void SuppressProceduralFeedback(TArray<AController*> ControllersToSuppress);
+	void SuppressProceduralFeedback(const TArray<AController*>& ControllersToSuppress);
 
 	UPROPERTY(EditAnywhere, EditFixedSize, Category="Feedback")
 	TArray<FFortFeedbackEventData> FeedbackEvents;
@@ -350,6 +401,32 @@ protected:
 
 	UPROPERTY(Replicated)
 	TArray<TWeakObjectPtr<AController>> SuppressedControllers;
+
+	TMap<FName, int32> FeedbackEventsLookup;
+
+	TMap<FName, float> EventLastPlayedTimes;
+
+	TMap<FFortFeedbackLine, TSharedPtr<FStreamableHandle>, FDefaultSetAllocator, FFortFeedbackLineMapKeyFuncs> LoadedFeedbackLines;
+
+	void RebuildFeedbackEvents();
+
+	void MapEvents();
+
+	FFortFeedbackEventData* FindEventData(const FFortFeedbackHandle& Handle);
+
+	bool IsControllerSuppressed(const AController* Controller) const;
+
+	void HandleFeedbackEvent(FFortFeedbackEvent& Event, bool bAllowReplication);
+
+	int32 SelectSpeakers(FFortFeedbackEvent& Event, TArray<AFortPawn*>& OutSpeakers);
+
+	void FindWitnesses(FFortFeedbackEvent& Event, TArray<AFortPawn*>& OutTeammates, TArray<AFortPawn*>& OutEnemies);
+
+	void PlayFeedbackLine(const FFortFeedbackLine& Line, AFortPawn* Speaker, AFortPawn* Addressee, FName EventName, int32 BroadcastFilter, float Delay, bool bInterruptCurrentLine, bool bCanBeInterrupted, bool bCanQue, bool bAllowReplication);
+
+	void PlaySpokenLine(const FFortFeedbackLine& Line, AFortPawn* Speaker, AFortPawn* Addressee, FName EventName, int32 BroadcastFilter, float Delay, bool bInterruptCurrentLine, bool bCanBeInterrupted, bool bCanQue, bool bAllowReplication);
+
+	void OnFeedbackLineLoaded(FFortFeedbackLine Line, TWeakObjectPtr<AFortPawn> Speaker, TWeakObjectPtr<AFortPawn> Addressee, FName EventName, int32 BroadcastFilter, float Delay, bool bInterruptCurrentLine, bool bCanBeInterrupted, bool bCanQue, bool bAllowReplication);
 
 };
 

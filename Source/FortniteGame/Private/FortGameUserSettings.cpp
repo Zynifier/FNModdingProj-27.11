@@ -1,6 +1,17 @@
 // Copyright Epic Games, Inc. All Rights Reserved.
 
 #include "FortGameUserSettings.h"
+#include "Engine/Engine.h"
+
+UFortGameUserSettings* UFortGameUserSettings::Get()
+{
+	if (GEngine == nullptr)
+	{
+		return nullptr;
+	}
+
+	return Cast<UFortGameUserSettings>(GEngine->GetGameUserSettings());
+}
 
 int32 UFortGameUserSettings::GetAntiAliasingMethod() const
 {

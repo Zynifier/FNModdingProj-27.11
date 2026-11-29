@@ -11,6 +11,8 @@ class UFortMissionCSVEventMap : public UPrimaryDataAsset
 {
 	GENERATED_BODY()
 
+	friend class AFortMissionManager;
+
 private:
 	UPROPERTY(EditAnywhere, Category="Mission Event Mappings")
 	TMap<FName, FString> MissionMappings;

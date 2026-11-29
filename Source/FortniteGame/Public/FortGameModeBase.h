@@ -11,5 +11,8 @@ class AFortGameModeBase : public AFGF_GameMode
 {
 	GENERATED_BODY()
 
+public:
+	AFortGameModeBase(const FObjectInitializer& ObjectInitializer);
+
 };
 

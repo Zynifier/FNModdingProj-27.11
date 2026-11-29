@@ -61,6 +61,10 @@ public:
 	UFUNCTION(BlueprintCallable, Category="AI")
 	FORTNITEAI_API virtual void IgnoreProximityForDuration(float DurationToIgnore);
 
+	FORTNITEAI_API virtual void NotifyMorning();
+
+	FORTNITEAI_API virtual void NotifyNightFall();
+
 	UFUNCTION(BlueprintCallable, Category="AI")
 	FORTNITEAI_API bool IsAllowedToSleep();
 

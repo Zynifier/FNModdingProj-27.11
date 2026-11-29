@@ -1,6 +1,7 @@
 // Copyright Epic Games, Inc. All Rights Reserved.
 
 #include "Missions/FortMissionStormShield.h"
+#include "Components/SceneComponent.h"
 #include "Net/UnrealNetwork.h"
 
 void AFortMissionStormShield::DestroyStormShield()
@@ -13,6 +14,46 @@ void AFortMissionStormShield::GetSafeZones(TArray<AFortMissionStormSafeZone*>& O
 
 void AFortMissionStormShield::InitializeRadiusValue(const float InRadius)
 {
+}
+
+float AFortMissionStormShield::GetSafeZoneRadius() const
+{
+	return CurrentLocalRadius;
+}
+
+FVector AFortMissionStormShield::GetSafeZoneCenter() const
+{
+	return RootComponent ? RootComponent->GetComponentLocation() : FVector::ZeroVector;
+}
+
+float AFortMissionStormShield::GetSafeZoneNextRadius() const
+{
+	return CurrentLocalRadius;
+}
+
+FVector AFortMissionStormShield::GetSafeZoneNextCenter() const
+{
+	return RootComponent ? RootComponent->GetComponentLocation() : FVector::ZeroVector;
+}
+
+float AFortMissionStormShield::GetSafeZoneNextNextRadius() const
+{
+	return CurrentLocalRadius;
+}
+
+FVector AFortMissionStormShield::GetSafeZoneNextNextCenter() const
+{
+	return RootComponent ? RootComponent->GetComponentLocation() : FVector::ZeroVector;
+}
+
+int32 AFortMissionStormShield::GetNumSafeZonePhases() const
+{
+	return NumPhases;
+}
+
+int32 AFortMissionStormShield::GetCurrentSafeZonePhase() const
+{
+	return CurrentPhase;
 }
 
 bool AFortMissionStormShield::IsInStormShield(FVector TestLocation) const

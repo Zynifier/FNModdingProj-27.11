@@ -9,6 +9,7 @@
 #include "PlaysetLevelStreamComponent.generated.h"
 
 class UFortPlaysetItemDefinition;
+class ULevel;
 class ULevelStreaming;
 class ULevelStreamingDynamic;
 
@@ -21,6 +22,8 @@ class FORTNITEGAME_API UPlaysetLevelStreamComponent : public UActorComponent
 	GENERATED_BODY()
 
 public:
+	ULevel* GetLoadedLevel() const;
+
 	UFUNCTION(BlueprintCallable, Category="Playset Level Stream")
 	void ClearPlayset();
 

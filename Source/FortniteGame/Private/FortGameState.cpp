@@ -2,6 +2,11 @@
 
 #include "FortGameState.h"
 #include "Net/UnrealNetwork.h"
+#include "FortKismetLibrary.h"
+#include "FortOnTimeHitInfo.h"
+#include "FortTeamActorInterface.h"
+#include "FortTimeOfDayManagerInterface.h"
+#include "TimeOfDay/FortDayPhase.h"
 
 void AFortGameState::Client_InitiateEndOfDayRecap_Implementation(const FEndOfDayRecap& EndOfDayRecap)
 {
@@ -231,4 +236,89 @@ void AFortGameState::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLi
 	DOREPLIFETIME(AFortGameState, PendingTeamChangeRequests);
 	DOREPLIFETIME(AFortGameState, TreasureChestInfos);
 	DOREPLIFETIME(AFortGameState, AmmoBoxInfos);
+}
+
+FGuid AFortGameState::RegisterDayPhaseHitCallback(UObject* WorldContextObject, FScriptDelegate Callback, EFortDayPhase DayPhase, bool bRecurring, bool bBlockTriggeringThisCycle)
+{
+	TScriptInterface<IFortTimeOfDayManagerInterface> TimeOfDayManager = UFortKismetLibrary::GetContextualTimeOfDayManager(WorldContextObject);
+	IFortTimeOfDayManagerInterface* Interface = nullptr;
+	if (TimeOfDayManager.GetObject() != nullptr && TimeOfDayManager.GetInterface() != nullptr)
+	{
+		Interface = TimeOfDayManager.GetInterface();
+	}
+	else if (FortTimeOfDayManager.GetObject() != nullptr && FortTimeOfDayManager.GetInterface() != nullptr)
+	{
+		Interface = FortTimeOfDayManager.GetInterface();
+	}
+
+	if (Interface)
+	{
+		return Interface->RegisterPhaseHitCallback(Callback, DayPhase, bRecurring, bBlockTriggeringThisCycle, EFortDayPhasePrio::Default);
+	}
+
+	const FGuid Handle = FGuid::NewGuid();
+	FOnTimeHitInfo& Info = TimeOfDayCallbacks.AddDefaulted_GetRef();
+	static_cast<FScriptDelegate&>(Info.TimeCallback) = Callback;
+	Info.DayPhase = DayPhase;
+	Info.bRecurring = bRecurring;
+	Info.bBlockTriggeringThisCycle = bBlockTriggeringThisCycle;
+	Info.TimeOfDay = -1.0f;
+	Info.Handle = Handle;
+	Info.Prio = EFortDayPhasePrio::Default;
+	return Handle;
+}
+
+FGuid AFortGameState::RegisterTimeOfDayHitCallback(UObject* WorldContextObject, FScriptDelegate Callback, float TimeOfDay, bool bRecurring, bool bBlockTriggeringThisCycle)
+{
+	TScriptInterface<IFortTimeOfDayManagerInterface> TimeOfDayManager = UFortKismetLibrary::GetContextualTimeOfDayManager(WorldContextObject);
+	IFortTimeOfDayManagerInterface* Interface = nullptr;
+	if (TimeOfDayManager.GetObject() != nullptr && TimeOfDayManager.GetInterface() != nullptr)
+	{
+		Interface = TimeOfDayManager.GetInterface();
+	}
+	else if (FortTimeOfDayManager.GetObject() != nullptr && FortTimeOfDayManager.GetInterface() != nullptr)
+	{
+		Interface = FortTimeOfDayManager.GetInterface();
+	}
+
+	if (Interface)
+	{
+		return Interface->RegisterTimeHitCallback(Callback, TimeOfDay, bRecurring, bBlockTriggeringThisCycle, EFortDayPhasePrio::Default);
+	}
+
+	const FGuid Handle = FGuid::NewGuid();
+	FOnTimeHitInfo& Info = TimeOfDayCallbacks.AddDefaulted_GetRef();
+	static_cast<FScriptDelegate&>(Info.TimeCallback) = Callback;
+	Info.bRecurring = bRecurring;
+	Info.Handle = Handle;
+	Info.bBlockTriggeringThisCycle = bBlockTriggeringThisCycle;
+	Info.TimeOfDay = TimeOfDay;
+	Info.DayPhase = EFortDayPhase::Morning;
+	Info.Prio = EFortDayPhasePrio::Default;
+	return Handle;
+}
+
+bool AFortGameState::OnSameTeam(const AActor* A, const AActor* B) const
+{
+	const IFortTeamActorInterface* TeamB = nullptr;
+	if (B != nullptr)
+	{
+		const AActor* TeamActorB = B;
+		if (B->GetOwner() == nullptr || Cast<IFortTeamActorInterface>(const_cast<AActor*>(B)) != nullptr || (TeamActorB = B->GetOwner()) != nullptr)
+		{
+			TeamB = Cast<IFortTeamActorInterface>(const_cast<AActor*>(TeamActorB));
+		}
+	}
+
+	const IFortTeamActorInterface* TeamA = nullptr;
+	if (A != nullptr)
+	{
+		const AActor* TeamActorA = A;
+		if (A->GetOwner() == nullptr || Cast<IFortTeamActorInterface>(const_cast<AActor*>(A)) != nullptr || (TeamActorA = A->GetOwner()) != nullptr)
+		{
+			TeamA = Cast<IFortTeamActorInterface>(const_cast<AActor*>(TeamActorA));
+		}
+	}
+
+	return TeamA != nullptr && TeamB != nullptr && TeamA->GetTeam() == TeamB->GetTeam();
 }

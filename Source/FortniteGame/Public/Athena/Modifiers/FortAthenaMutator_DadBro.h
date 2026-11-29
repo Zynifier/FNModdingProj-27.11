@@ -49,6 +49,8 @@ class AFortAthenaMutator_DadBro : public AFortAthenaMutator_GameModeBase
 	GENERATED_BODY()
 
 public:
+	virtual EFortMutatorReturnValue GetTimeOfDayOverride(bool& bOutOverrideTimeOfDay, bool& bOutRandomTimeOfDay, float& OutTimeOfDay, float& OutTimeOfDaySpeed) override;
+
 	UFUNCTION(BlueprintImplementableEvent)
 	void DespawnIdleEffects();
 
@@ -92,6 +94,10 @@ private:
 	UFUNCTION()
 	void OnRep_DadBroPawn();
 
+	void ApplyTimeOfDayOverride();
+
+	float GetSizeModeLevel() const;
+
 	UPROPERTY(EditDefaultsOnly, Category="AI")
 	TObjectPtr<UFortDifficultyEncounterSettings> DadBroEncounter;
 
@@ -124,6 +130,8 @@ private:
 
 	UPROPERTY(Replicated)
 	float TimeTakenToDefeatDadBro;
+
+	mutable float CachedSizeModeLevel = -1.0f;
 
 	UPROPERTY()
 	TObjectPtr<AFortPawn> ListeningPawn;

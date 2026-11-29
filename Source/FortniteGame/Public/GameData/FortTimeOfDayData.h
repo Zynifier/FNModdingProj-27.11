@@ -9,6 +9,8 @@
 #include "FortTimeOfDayCollection.h"
 #include "FortTimeOfDayData.generated.h"
 
+class AInfo;
+
 USTRUCT()
 struct FWorldAmbientPropertiesMatchingGameContext
 {
@@ -30,6 +32,11 @@ UCLASS(BlueprintType)
 class UFortTimeOfDayData : public UPrimaryDataAsset
 {
 	GENERATED_BODY()
+
+public:
+	static UFortTimeOfDayData* Get();
+
+	TSoftClassPtr<AInfo> GetTimeOfDayManagerForGameContext(const FGameplayTagContainer& GameContextTags);
 
 private:
 	UPROPERTY(EditAnywhere, Category="World Ambient Properties")

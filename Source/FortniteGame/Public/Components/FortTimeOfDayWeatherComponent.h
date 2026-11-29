@@ -9,15 +9,30 @@
 #include "Math/Color.h"
 #include "Math/MathFwd.h"
 #include "ScalableFloat.h"
+#include "UObject/ScriptInterface.h"
 #include "Athena/AthenaGamePhaseEnum.h"
 #include "FortTimeOfDayWeatherComponent.generated.h"
 
+class AFortGameState;
+class AFortGameStateAthena;
+class AGameStateBase;
+class AHUD;
+class IFortTimeOfDayManagerInterface;
+class UCanvas;
 class UCurveFloat;
 class UCurveLinearColor;
 class UCurveVector;
 class UMaterialInstance;
 class UMaterialInstanceDynamic;
+class UMaterialParameterCollectionInstance;
 class UPostProcessComponent;
+struct FCameraAltitudeAdjustments;
+struct FDebugDisplayInfo;
+struct FDirectionalLightValues;
+struct FExponentialHeightFogValues;
+struct FSkyAtmosphereValues;
+struct FSkyLightValues;
+struct FTimeOfDayEditorWeatherSettings;
 enum class EGlobalWeatherState : uint8;
 
 UENUM(BlueprintType)
@@ -35,6 +50,15 @@ struct FFortReplicatedWeatherEventData
 	GENERATED_BODY()
 
 public:
+	FFortReplicatedWeatherEventData()
+		: Index(INDEX_NONE)
+		, StartTime(-1.0f)
+		, EndTime(-1.0f)
+		, BlendInDuration(-1.0f)
+		, BlendOutDuration(-1.0f)
+	{
+	}
+
 	UPROPERTY(BlueprintReadOnly, Category="Data")
 	int32 Index;
 
@@ -53,7 +77,9 @@ public:
 };
 
 UDELEGATE()
-DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FOnWeatherChangedSignature, EGlobalWeatherState, WeatherState, FFortReplicatedWeatherEventData, WeatherData);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FOnWeatherChangedSignature, EGlobalWeatherState, WeatherState, const FFortReplicatedWeatherEventData&, WeatherData);
+
+DECLARE_MULTICAST_DELEGATE_OneParam(FOnWeatherStateChanged, EGlobalWeatherState);
 
 USTRUCT()
 struct FAIWeatherData
@@ -61,6 +87,13 @@ struct FAIWeatherData
 	GENERATED_BODY()
 
 public:
+	FAIWeatherData()
+		: SightRadiusClamp(-1.0f)
+		, LoseSightRadiusClamp(-1.0f)
+		, RequiredBlendPercentageThreshold(0.5f)
+	{
+	}
+
 	UPROPERTY(EditDefaultsOnly, Category="AIWeatherData")
 	FScalableFloat SightRadiusClamp;
 
@@ -76,6 +109,17 @@ USTRUCT()
 struct FFortTimeOfDayCurve_Float
 {
 	GENERATED_BODY()
+
+public:
+	FFortTimeOfDayCurve_Float()
+		: Curve(nullptr)
+		, FlatValue(0.0f)
+		, bUseCurve(false)
+	{
+	}
+
+	bool IsValid() const;
+	float GetValue(float InTime, float DefaultValue) const;
 
 private:
 	UPROPERTY(EditAnywhere, Category="FortTimeOfDayCurve_Float", meta=(EditCondition="bUseCurve"))
@@ -93,6 +137,17 @@ USTRUCT()
 struct FFortTimeOfDayCurve_LinearColor
 {
 	GENERATED_BODY()
+
+public:
+	FFortTimeOfDayCurve_LinearColor()
+		: Curve(nullptr)
+		, FlatValue(FLinearColor::Black)
+		, bUseCurve(false)
+	{
+	}
+
+	bool IsValid() const;
+	FLinearColor GetValue(float InTime, const FLinearColor& DefaultValue) const;
 
 private:
 	UPROPERTY(EditAnywhere, Category="FortTimeOfDayCurve_LinearColor", meta=(EditCondition="bUseCurve"))
@@ -112,6 +167,14 @@ struct FDirectionalLightWeatherData
 	GENERATED_BODY()
 
 public:
+	FDirectionalLightWeatherData()
+		: bOverride_DirectionalLightColor(false)
+		, bOverride_DirectionalLightColorWeight(false)
+		, bOverride_DirectionalLightColorBrightness(false)
+		, bOverride_VolumetricScatteringIntensity(false)
+	{
+	}
+
 	UPROPERTY(meta=(InlineEditConditionToggle))
 	uint8 bOverride_DirectionalLightColor : 1;
 
@@ -144,6 +207,25 @@ struct FExponentialHeightFogWeatherData
 	GENERATED_BODY()
 
 public:
+	FExponentialHeightFogWeatherData()
+		: bOverride_FogDensity(false)
+		, bOverride_FogHeightFalloff(false)
+		, bOverride_FogMaxOpacity(false)
+		, bOverride_FogStartDistance(false)
+		, bOverride_FogDirectionalInscatteringExponent(false)
+		, bOverride_FogDirectionalInscatteringStartDistance(false)
+		, bOverride_FogDirectionalInscatteringColor(false)
+		, bOverride_FogInscatteringColor(false)
+		, bOverride_FogScatteringDistribution(false)
+		, bOverride_FogAlbedo(false)
+		, bOverride_FogExtinctionScale(false)
+		, bOverride_FogDistance(false)
+		, bOverride_SecondFogDensity(false)
+		, bOverride_SecondFogHeightFalloff(false)
+		, bOverride_SecondHeightFogOffset(false)
+	{
+	}
+
 	UPROPERTY(meta=(InlineEditConditionToggle))
 	uint8 bOverride_FogDensity : 1;
 
@@ -241,6 +323,17 @@ struct FFortTimeOfDayCurve_Vector
 {
 	GENERATED_BODY()
 
+public:
+	FFortTimeOfDayCurve_Vector()
+		: Curve(nullptr)
+		, FlatValue(FVector::ZeroVector)
+		, bUseCurve(false)
+	{
+	}
+
+	bool IsValid() const;
+	FVector GetValue(float InTime, const FVector& DefaultValue) const;
+
 private:
 	UPROPERTY(EditAnywhere, Category="FortTimeOfDayCurve_Vector", meta=(EditCondition="bUseCurve"))
 	TObjectPtr<UCurveVector> Curve;
@@ -259,6 +352,11 @@ struct FHeightFogAltitudeWeatherData
 	GENERATED_BODY()
 
 public:
+	FHeightFogAltitudeWeatherData()
+		: bOverride_HeightFogZOffset(false)
+	{
+	}
+
 	UPROPERTY(meta=(InlineEditConditionToggle))
 	uint8 bOverride_HeightFogZOffset : 1;
 
@@ -287,6 +385,13 @@ struct FSkyAtmosphereWeatherData
 	GENERATED_BODY()
 
 public:
+	FSkyAtmosphereWeatherData()
+		: bOverride_MieScatteringScale(false)
+		, bOverride_MieAbsorptionScale(false)
+		, bOverride_HeightFogContribution(false)
+	{
+	}
+
 	UPROPERTY(meta=(InlineEditConditionToggle))
 	uint8 bOverride_MieScatteringScale : 1;
 
@@ -313,6 +418,12 @@ struct FSkylightWeatherData
 	GENERATED_BODY()
 
 public:
+	FSkylightWeatherData()
+		: bOverride_SkyLightColor(false)
+		, bOverride_SkyLightColorWeight(false)
+	{
+	}
+
 	UPROPERTY(meta=(InlineEditConditionToggle))
 	uint8 bOverride_SkyLightColor : 1;
 
@@ -333,6 +444,12 @@ struct FWindWeatherData
 	GENERATED_BODY()
 
 public:
+	FWindWeatherData()
+		: bOverride_WindDirection(false)
+		, bOverride_WindStrength(false)
+	{
+	}
+
 	UPROPERTY(meta=(InlineEditConditionToggle))
 	uint8 bOverride_WindDirection : 1;
 
@@ -353,6 +470,8 @@ struct FGlobalWeatherData
 	GENERATED_BODY()
 
 public:
+	FGlobalWeatherData();
+
 	UPROPERTY(EditAnywhere, Category="GlobalWeatherData")
 	FString WeatherEventName;
 
@@ -466,8 +585,16 @@ class UFortTimeOfDayWeatherComponent : public UActorComponent
 	GENERATED_BODY()
 
 public:
+	UFortTimeOfDayWeatherComponent(const FObjectInitializer& ObjectInitializer = FObjectInitializer::Get());
+
+	virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
+	virtual void OnRegister() override;
+	virtual void OnUnregister() override;
+	virtual void BeginPlay() override;
+	virtual void TickComponent(float DeltaTime, enum ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction) override;
+
 	UFUNCTION(BlueprintPure, Category="Global Weather")
-	float GetBlendTimePercentage() const;
+	FORTNITEGAME_API float GetBlendTimePercentage() const;
 
 	UFUNCTION(BlueprintPure, Category="Global Weather")
 	int32 GetCurrentWeatherEventIndex() const;
@@ -487,9 +614,41 @@ public:
 	UFUNCTION(BlueprintPure, Category="Global Weather")
 	bool IsWeatherEventActive() const;
 
+	void ForceStartWeatherEvent(int32 WeatherEventIndex, float Duration);
+
+	void ModifyDirectionalLightValues(FDirectionalLightValues& InOutValues, float TimeOfDay) const;
+	void ModifyExponentialHeightFogValues(FExponentialHeightFogValues& InOutValues, float TimeOfDay) const;
+	void ModifyHeightFogAltitude(FCameraAltitudeAdjustments& InOutAdjustments, float TimeOfDay) const;
+	void ModifySkyAtmosphereValues(FSkyAtmosphereValues& InOutValues, float TimeOfDay) const;
+	void ModifySkyMaterial(UMaterialInstanceDynamic* SkyMaterial) const;
+	void ModifySkyLightValues(FSkyLightValues& InOutValues, float TimeOfDay) const;
+
+#if WITH_EDITOR
+	void ApplyEditorWeatherSettings(const FTimeOfDayEditorWeatherSettings& InSettings);
+#endif
+
 protected:
 	UFUNCTION()
 	void OnRep_WeatherEventData();
+
+	void OnShowDebugInfo(AHUD* HUD, UCanvas* Canvas, const FDebugDisplayInfo& DisplayInfo, float& YL, float& YPos);
+	void HandleTimeOfDayManagerChanged(TScriptInterface<IFortTimeOfDayManagerInterface> TimeOfDayManager, AFortGameState* GameState);
+	void OnGameStateSet(AGameStateBase* GameState);
+	void SetupForGameState(AFortGameStateAthena* GameState);
+	void OnCalendarUpdated();
+	void ActivateWeather();
+	void AttemptStartWeatherEvent();
+	void AttemptEndWeatherEvent();
+	void SetupWeatherStateForBlending();
+	void UpdateWeatherStateForBlending(float DeltaTime);
+	void ResetWind();
+	void ResetPostProcess();
+	void UpdateWind();
+	void UpdatePostProcess();
+	UMaterialParameterCollectionInstance* GetMaterialParameterCollectionInstance() const;
+
+	FVector CurrentWindDirection;
+	float CurrentWindStrength;
 
 	UPROPERTY(EditAnywhere, Category="Global Weather Data", meta=(TitleProperty="WeatherEventName"))
 	TArray<FGlobalWeatherData> GlobalWeatherDataArray;
@@ -515,8 +674,12 @@ protected:
 	UPROPERTY(Transient)
 	bool bWeatherDisabled;
 
+	bool bWeatherEventsDisabledByCheat;
+
 	UPROPERTY(Transient)
 	bool bWeatherStarted;
+
+	TWeakObjectPtr<AFortGameStateAthena> CachedGameState;
 
 	UPROPERTY(EditAnywhere, Category="Global Weather Data")
 	FString CalendarEnableEvent;
@@ -548,6 +711,10 @@ protected:
 	UPROPERTY(Transient, DuplicateTransient, Export, meta=(EditInline="true"))
 	TObjectPtr<UPostProcessComponent> PostProcessComponent;
 
+public:
+	FOnWeatherStateChanged OnWeatherStateChanged;
+
+protected:
 	UPROPERTY(BlueprintAssignable, Category="Events", meta=(AllowPrivateAccess="true"))
 	FOnWeatherChangedSignature OnWeatherChanged;
 
@@ -556,4 +723,3 @@ private:
 	void OnPlaylistLoaded(FName PlaylistName, const FGameplayTagContainer& PlaylistContextTags);
 
 };
-

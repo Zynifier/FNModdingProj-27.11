@@ -146,6 +146,8 @@ public:
 	UFUNCTION(BlueprintCallable, Category="Day Sequence")
 	void UnbindFromDaySequenceActor();
 
+	void SetUseVolume(bool bInUseVolume);
+
 protected:
 	UPROPERTY(BlueprintReadWrite, Transient, Category="Day Sequence")
 	TObjectPtr<ADaySequenceActor> TargetActor;

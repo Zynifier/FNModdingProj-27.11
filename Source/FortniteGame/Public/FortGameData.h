@@ -317,6 +317,8 @@ class UFortGameData : public UPrimaryDataAsset
 {
 	GENERATED_BODY()
 
+	friend class AFortMissionManager;
+
 public:
 	UFUNCTION()
 	static TArray<FName> GetHighlightParamProfileNames();

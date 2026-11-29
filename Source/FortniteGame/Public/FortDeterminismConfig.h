@@ -24,6 +24,8 @@ public:
 	UFUNCTION(BlueprintPure)
 	static bool IsUsingRadioTowerDeterminism();
 
+	static bool IsUsingWeatherDeterminism();
+
 private:
 	UPROPERTY(Config)
 	uint8 bStormDeterminism : 1;

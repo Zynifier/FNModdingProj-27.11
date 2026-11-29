@@ -82,6 +82,8 @@ class UFortPlaylist : public UPrimaryDataAsset, public IDataAssetDirectoryPatcha
 	GENERATED_BODY()
 
 public:
+	TSubclassOf<AInfo> GetTimeOfDayManagerClass() const;
+
 #if WITH_EDITORONLY_DATA
 	UPROPERTY(EditAnywhere, DuplicateTransient, Category="ReleaseVersion", meta=(Patchable))
 	FFortReleaseVersion FortReleaseVersion;

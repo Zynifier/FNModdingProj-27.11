@@ -15,6 +15,8 @@ class AFortGameplayMutator : public AInfo, public IFortPlayerCustomizable
 {
 	GENERATED_BODY()
 
+	friend class AFortGameModeAthena;
+
 public:
 	UFUNCTION(BlueprintPure, Category="Mutator")
 	FORTNITEGAME_API bool IsMutatorActive() const;

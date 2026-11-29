@@ -2,6 +2,7 @@
 
 #include "PlaysetLevelStreamComponent.h"
 #include "Net/UnrealNetwork.h"
+#include "Engine/LevelStreamingDynamic.h"
 
 void UPlaysetLevelStreamComponent::ClearPlayset()
 {
@@ -38,4 +39,9 @@ void UPlaysetLevelStreamComponent::GetLifetimeReplicatedProps(TArray<FLifetimePr
 	Super::GetLifetimeReplicatedProps(OutLifetimeProps);
 	DOREPLIFETIME(UPlaysetLevelStreamComponent, CurrentPlayset);
 	DOREPLIFETIME(UPlaysetLevelStreamComponent, ClientPlaysetData);
+}
+
+ULevel* UPlaysetLevelStreamComponent::GetLoadedLevel() const
+{
+	return StreamedLevel ? StreamedLevel->GetLoadedLevel() : nullptr;
 }

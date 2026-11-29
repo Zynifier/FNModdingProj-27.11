@@ -1,6 +1,13 @@
 // Copyright Epic Games, Inc. All Rights Reserved.
 
 #include "AI/FortAIDirector.h"
+#include "AI/FortAIController.h"
+#include "AI/FortAIEncounterInfo.h"
+#include "Engine/World.h"
+#include "FortTimeOfDayManagerInterface.h"
+#include "FortniteGame.h"
+#include "Pawns/FortAIPawn.h"
+#include "VisualLogger/VisualLogger.h"
 
 void AFortAIDirector::Activate()
 {
@@ -81,6 +88,62 @@ bool AFortAIDirector::IsPointTooCloseToPatrolWards(const FVector& Point, const E
 
 void AFortAIDirector::OnDayPhaseChanged(EFortDayPhase CurrentDayPhase, EFortDayPhase PreviousDayPhase, bool bAtCreation)
 {
+	UE_VLOG(this, LogFortAIDirector, Verbose, TEXT("OnDayPhaseChanged: %s."), *IFortTimeOfDayManagerInterface::GetNameOfPhase(CurrentDayPhase));
+
+	if (CurrentDayPhase == EFortDayPhase::Night)
+	{
+		Activate();
+
+		for (FConstControllerIterator It = GetWorld()->GetControllerIterator(); It; ++It)
+		{
+			AFortAIController* AIController = Cast<AFortAIController>(It->Get());
+			if (AIController && AIController->MyFortPawn)
+			{
+				AIController->NotifyNightFall();
+			}
+		}
+
+		UE_VLOG(this, LogFortAIDirector, Verbose, TEXT("Night!  Director Activated, AI notified of night fall."));
+	}
+	else
+	{
+		Deactivate();
+
+		if (CurrentDayPhase == EFortDayPhase::Morning)
+		{
+			for (FConstControllerIterator It = GetWorld()->GetControllerIterator(); It; ++It)
+			{
+				AFortAIController* AIController = Cast<AFortAIController>(It->Get());
+				if (AIController && AIController->MyFortPawn)
+				{
+					if (AIController->MyFortPawn->AIType != EFortressAIType::FAT_Dormant)
+					{
+						if (AIController->MyFortPawn->AIType == EFortressAIType::FAT_Encounter && AIController->MyFortPawn->EncounterInfo == nullptr)
+						{
+							AIController->MyFortPawn->DelayedSuicide(1.5f);
+						}
+					}
+					else
+					{
+						AIController->NotifyMorning();
+					}
+				}
+			}
+
+			for (int32 EncounterIndex = 0; EncounterIndex < ActiveEncounters.Num(); ++EncounterIndex)
+			{
+				UFortAIEncounterInfo* Encounter = ActiveEncounters[EncounterIndex];
+				if (Encounter && Encounter->MyAIDirector && Encounter->bNukeWavesAtDaybreak)
+				{
+					Encounter->NukeWaves();
+				}
+			}
+
+			UE_VLOG(this, LogFortAIDirector, Verbose, TEXT("OnDayPhaseChanged(): Director Deactivated, AI spawned as dormant notified of morning, and other AI delayed suicide."));
+		}
+	}
+
+	PostDayPhaseChanged(CurrentDayPhase, PreviousDayPhase, bAtCreation);
 }
 
 void AFortAIDirector::RegisterPatrolWard(TScriptInterface<IFortPatrolWardInterface> PatrolWard)

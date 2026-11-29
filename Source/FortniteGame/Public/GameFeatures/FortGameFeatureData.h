@@ -128,10 +128,13 @@ class UFortGameFeatureData : public UGameFeatureData
 {
 	GENERATED_BODY()
 
+	friend class UFortLevelOverlayManager;
+
 public:
 #if WITH_EDITOR
 	UFUNCTION(BlueprintCallable)
 	static FORTNITEGAME_API TArray<FSoftObjectPath> SimulateScanningForPrimaryAssets(UGameFeatureData* GFD);
+
 #endif
 
 protected:

@@ -11,6 +11,11 @@ class AFortGamePvPBase : public AFortGameModeZone
 {
 	GENERATED_BODY()
 
+public:
+	AFortGamePvPBase(const FObjectInitializer& ObjectInitializer);
+
+	virtual void PostLogin(APlayerController* NewPlayer) override;
+
 protected:
 	UPROPERTY(EditAnywhere, Category="PvP")
 	uint8 NumTeams;

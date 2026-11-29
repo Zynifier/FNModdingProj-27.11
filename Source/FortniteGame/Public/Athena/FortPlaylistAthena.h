@@ -423,6 +423,10 @@ class UFortPlaylistAthena : public UFortPlaylist
 	GENERATED_BODY()
 
 public:
+	static UFortPlaylistAthena* GetCurrentPlaylist(const UObject* WorldContextObject, bool bReturnDefaultIfNull);
+
+	UClass* GetDefaultCreativeTimeOfDayManagerClass() const;
+
 	UFUNCTION(Exec, Category="Event", meta=(CallInEditor="true"))
 	void CreateCalendarPayload_Enabling();
 

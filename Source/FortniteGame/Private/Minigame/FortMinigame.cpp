@@ -2,6 +2,7 @@
 
 #include "Minigame/FortMinigame.h"
 #include "Net/UnrealNetwork.h"
+#include "Building/FortSpatialGameplayInterface.h"
 
 void AFortMinigame::AccumulateTimeAliveForAlivePlayer(FMinigamePlayer& PlayerEntry)
 {
@@ -1131,4 +1132,9 @@ void AFortMinigame::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLif
 	DOREPLIFETIME(AFortMinigame, PlayerBuckets);
 	DOREPLIFETIME(AFortMinigame, bPipHudAdEnabled);
 	DOREPLIFETIME(AFortMinigame, PersistenceRequiredDevices);
+}
+
+IFortSpatialGameplayInterface* AFortMinigame::GetSpatialGameplayInterface()
+{
+	return Cast<IFortSpatialGameplayInterface>(Volume);
 }

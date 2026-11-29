@@ -1,6 +1,16 @@
 // Copyright Epic Games, Inc. All Rights Reserved.
 
 #include "FortKismetLibrary.h"
+#include "Building/FortSpatialGameplayInterface.h"
+#include "Engine/Engine.h"
+#include "Engine/World.h"
+#include "FortGameState.h"
+#include "FortGameStateBase.h"
+#include "FortOnTimeHitInfo.h"
+#include "FortTimeOfDayManagerInterface.h"
+#include "FortVolumeTimeOfDayComponent.h"
+#include "FortWorldSettings.h"
+#include "Kismet/GameplayStatics.h"
 
 void UFortKismetLibrary::ActivateQuickBarSlot(AFortPlayerPawn* PlayerPawn, EFortQuickBars InQuickBar, int32 Slot, float ActivateDelay, bool bUpdatePreviousFocusedSlot, bool bForceExecution)
 {
@@ -178,12 +188,28 @@ FVector UFortKismetLibrary::ComputePhysicsAngularVelocity(const FVector& Current
 
 float UFortKismetLibrary::ConvertToGameTime(UObject* WorldContextObject, float InRealTime)
 {
-	return float();
+	TScriptInterface<IFortTimeOfDayManagerInterface> TimeOfDayManager = GetContextualTimeOfDayManager(WorldContextObject);
+	if (TimeOfDayManager)
+	{
+		return TimeOfDayManager->GetTimeOfDaySpeed() * InRealTime;
+	}
+
+	return 0.0f;
 }
 
 float UFortKismetLibrary::ConvertToRealTime(UObject* WorldContextObject, float InGameTime)
 {
-	return float();
+	TScriptInterface<IFortTimeOfDayManagerInterface> TimeOfDayManager = GetContextualTimeOfDayManager(WorldContextObject);
+	if (TimeOfDayManager)
+	{
+		const float TimeOfDaySpeed = TimeOfDayManager->GetTimeOfDaySpeed();
+		if (ensure(!FMath::IsNearlyZero(TimeOfDaySpeed)))
+		{
+			return InGameTime / TimeOfDaySpeed;
+		}
+	}
+
+	return 0.0f;
 }
 
 void UFortKismetLibrary::CopyHideElements(const UMaterialInterface* SourceMaterial, UMaterialInstanceDynamic* TargetMID)
@@ -520,7 +546,34 @@ AFortPlayerPawn* UFortKismetLibrary::GetClosestFortPlayerPawnByTeamAffiliation(c
 
 TScriptInterface<IFortTimeOfDayManagerInterface> UFortKismetLibrary::GetContextualTimeOfDayManager(UObject* WorldContextObject)
 {
-	return TScriptInterface<IFortTimeOfDayManagerInterface>();
+	if (AFortGameStateBase* FortGameState = WorldContextObject ? Cast<AFortGameStateBase>(UGameplayStatics::GetGameState(WorldContextObject)) : nullptr)
+	{
+		if (AActor* ContextActor = Cast<AActor>(WorldContextObject))
+		{
+			if (IFortSpatialGameplayInterface* SpatialGameplayInterface = IFortSpatialGameplayInterface::FindSpatialGameplayInterfaceWithComponent(ContextActor, UFortVolumeTimeOfDayComponent::StaticClass()))
+			{
+				TScriptInterface<IFortTimeOfDayManagerInterface> VolumeTimeOfDayManager = UFortVolumeTimeOfDayComponent::TryGetTimeOfDayManager(SpatialGameplayInterface->GetSpatialGameplayActor());
+				if (VolumeTimeOfDayManager)
+				{
+					return VolumeTimeOfDayManager;
+				}
+			}
+		}
+
+		return FortGameState->GetTimeOfDayManager();
+	}
+
+#if WITH_EDITOR
+	if (UWorld* World = GEngine->GetWorldFromContextObject(WorldContextObject, EGetWorldErrorMode::LogAndReturnNull))
+	{
+		if (AFortWorldSettings* FortWorldSettings = Cast<AFortWorldSettings>(World->GetWorldSettings()))
+		{
+			return FortWorldSettings->GetTimeOfDayManager();
+		}
+	}
+#endif
+
+	return nullptr;
 }
 
 AController* UFortKismetLibrary::GetControllerFromActor(AActor* Actor)
@@ -543,7 +596,13 @@ EAthenaWinCondition UFortKismetLibrary::GetCurrentAthenaWinCondition(const UObje
 
 EFortDayPhase UFortKismetLibrary::GetCurrentDayPhase(UObject* WorldContextObject)
 {
-	return EFortDayPhase();
+	TScriptInterface<IFortTimeOfDayManagerInterface> TimeOfDayManager = GetContextualTimeOfDayManager(WorldContextObject);
+	if (TimeOfDayManager)
+	{
+		return TimeOfDayManager->GetCurrentDayPhase();
+	}
+
+	return EFortDayPhase::NumPhases;
 }
 
 int32 UFortKismetLibrary::GetCurrentSafeZonePhase(UObject* WorldContextObject)
@@ -558,7 +617,13 @@ FString UFortKismetLibrary::GetDebugStringForUniqueId(const FUniqueNetIdRepl& Un
 
 float UFortKismetLibrary::GetDefaultAbsoluteTimeOfDaySpeed(UObject* WorldContextObject)
 {
-	return float();
+	TScriptInterface<IFortTimeOfDayManagerInterface> TimeOfDayManager = GetContextualTimeOfDayManager(WorldContextObject);
+	if (TimeOfDayManager)
+	{
+		return TimeOfDayManager->GetDefaultTimeOfDaySpeed();
+	}
+
+	return 0.0f;
 }
 
 FRotator UFortKismetLibrary::GetDirectionActorToActor(AActor* SourceActor, AActor* TargetActor)
@@ -583,7 +648,13 @@ AFortPlayerController* UFortKismetLibrary::GetFirstLocalFortPlayerController(con
 
 float UFortKismetLibrary::GetFloatHoursUntilDayPhase(UObject* WorldContextObject, EFortDayPhase DayPhase)
 {
-	return float();
+	TScriptInterface<IFortTimeOfDayManagerInterface> TimeOfDayManager = GetContextualTimeOfDayManager(WorldContextObject);
+	if (TimeOfDayManager)
+	{
+		return TimeOfDayManager->GetFloatHoursUntilDayPhase(DayPhase);
+	}
+
+	return -1.0f;
 }
 
 UFortGameUserSettings* UFortKismetLibrary::GetFortGameUserSettings()
@@ -640,7 +711,22 @@ void UFortKismetLibrary::GetGenericDamageSurfaceTypeTag(const AActor* Actor, FGa
 
 TScriptInterface<IFortTimeOfDayManagerInterface> UFortKismetLibrary::GetGlobalTimeOfDayManager(UObject* WorldContextObject)
 {
-	return TScriptInterface<IFortTimeOfDayManagerInterface>();
+	if (AFortGameStateBase* FortGameState = WorldContextObject ? Cast<AFortGameStateBase>(UGameplayStatics::GetGameState(WorldContextObject)) : nullptr)
+	{
+		return FortGameState->GetTimeOfDayManager();
+	}
+
+#if WITH_EDITOR
+	if (UWorld* World = GEngine->GetWorldFromContextObject(WorldContextObject, EGetWorldErrorMode::LogAndReturnNull))
+	{
+		if (AFortWorldSettings* FortWorldSettings = Cast<AFortWorldSettings>(World->GetWorldSettings()))
+		{
+			return FortWorldSettings->GetTimeOfDayManager();
+		}
+	}
+#endif
+
+	return nullptr;
 }
 
 AActor* UFortKismetLibrary::GetHeldObjectAttachedToPlayer(const AFortPlayerPawn* FortPawn)
@@ -665,7 +751,7 @@ float UFortKismetLibrary::GetHostilityPercentage(UObject* WorldContextObject)
 
 int32 UFortKismetLibrary::GetHoursUntilDayPhase(UObject* WorldContextObject, EFortDayPhase DayPhase)
 {
-	return int32();
+	return (int32)GetFloatHoursUntilDayPhase(WorldContextObject, DayPhase);
 }
 
 FString UFortKismetLibrary::GetHumanReadableName(AActor* Actor)
@@ -823,7 +909,13 @@ bool UFortKismetLibrary::GetPlaylistUsesCustomCharacterParts(const UObject* Worl
 
 EFortDayPhase UFortKismetLibrary::GetPreviousDayPhase(UObject* WorldContextObject)
 {
-	return EFortDayPhase();
+	TScriptInterface<IFortTimeOfDayManagerInterface> TimeOfDayManager = GetContextualTimeOfDayManager(WorldContextObject);
+	if (TimeOfDayManager)
+	{
+		return TimeOfDayManager->GetPreviousDayPhase();
+	}
+
+	return EFortDayPhase::NumPhases;
 }
 
 UGameplayAbility* UFortKismetLibrary::GetPrimaryAbilityInstanceOfAbilitySystemComponent(UFortAbilitySystemComponent* AbilitySystemComponent, TSubclassOf<UFortGameplayAbility> AbilityClass)
@@ -950,22 +1042,60 @@ AFortThreatVisualsManager* UFortKismetLibrary::GetThreatVisualsManager(UObject* 
 
 float UFortKismetLibrary::GetTimeDayPhaseBegins(UObject* WorldContextObject, EFortDayPhase DayPhase)
 {
-	return float();
+	TScriptInterface<IFortTimeOfDayManagerInterface> TimeOfDayManager = GetContextualTimeOfDayManager(WorldContextObject);
+	if (TimeOfDayManager)
+	{
+		return TimeOfDayManager->GetTimePhaseBegins(DayPhase);
+	}
+
+	return -1.0f;
 }
 
 float UFortKismetLibrary::GetTimeOfDay(UObject* WorldContextObject)
 {
-	return float();
+	TScriptInterface<IFortTimeOfDayManagerInterface> TimeOfDayManager = GetContextualTimeOfDayManager(WorldContextObject);
+	if (TimeOfDayManager)
+	{
+		return TimeOfDayManager->GetTimeOfDay();
+	}
+
+	return 0.0f;
 }
 
 float UFortKismetLibrary::GetTimeOfDaySpeed(UObject* WorldContextObject)
 {
-	return float();
+	TScriptInterface<IFortTimeOfDayManagerInterface> TimeOfDayManager = GetContextualTimeOfDayManager(WorldContextObject);
+	if (TimeOfDayManager)
+	{
+		const float DefaultTimeOfDaySpeed = TimeOfDayManager->GetDefaultTimeOfDaySpeed();
+		if (ensure(DefaultTimeOfDaySpeed > 0.f))
+		{
+			return TimeOfDayManager->GetTimeOfDaySpeed() / DefaultTimeOfDaySpeed;
+		}
+	}
+
+	return 0.0f;
 }
 
 float UFortKismetLibrary::GetTimeUntilInRealTimeSeconds(UObject* WorldContextObject, float GameTime)
 {
-	return float();
+	TScriptInterface<IFortTimeOfDayManagerInterface> TimeOfDayManager = GetContextualTimeOfDayManager(WorldContextObject);
+	if (TimeOfDayManager)
+	{
+		const float TimeOfDaySpeedForCalculation = TimeOfDayManager->GetTimeOfDaySpeed() > 0.0f ? TimeOfDayManager->GetTimeOfDaySpeed() : TimeOfDayManager->GetDefaultTimeOfDaySpeed();
+		if (ensure(!FMath::IsNearlyZero(TimeOfDaySpeedForCalculation)))
+		{
+			float TargetGameTime = GameTime;
+			if (GameTime < TimeOfDayManager->GetTimeOfDay())
+			{
+				TargetGameTime = FMath::CeilToFloat((TimeOfDayManager->GetTimeOfDay() - GameTime) / 24.0f) * 24.0f + GameTime;
+			}
+
+			return ((TargetGameTime - TimeOfDayManager->GetTimeOfDay()) * 3600.0f) / TimeOfDaySpeedForCalculation;
+		}
+	}
+
+	return 0.0f;
 }
 
 bool UFortKismetLibrary::GetTooltipDescription(UObject* WorldContextObject, const UObject* ObjectToDescribe, FGameplayTag Tag, const UFortTooltipContext* Context, TArray<FText>& Description, bool bSummaryTooltip)
@@ -1406,7 +1536,7 @@ EFortBuildingState::Type UFortKismetLibrary::MakeBuildingState(EFortBuildingStat
 
 EFortDayPhase UFortKismetLibrary::MakeDayNightPhase(EFortDayPhase Value)
 {
-	return EFortDayPhase();
+	return Value;
 }
 
 FFortGameplayEffectContainerSpec UFortKismetLibrary::MakeGameplayEffectContainerSpecFromAbility(const FFortGameplayEffectContainer& EffectContainer, UGameplayAbility* Ability, int32 GameplayEffectLevel)
@@ -1535,10 +1665,22 @@ void UFortKismetLibrary::RegisterComponent(UActorComponent* InComponent)
 
 void UFortKismetLibrary::RegisterDayPhaseHitCallback(UObject* Object, const FString& FunctionName, EFortDayPhase Phase, bool bRecurring, bool bBlockTriggeringThisCycle)
 {
+	if (AFortGameState* FortGameState = Object ? Cast<AFortGameState>(UGameplayStatics::GetGameState(Object)) : nullptr)
+	{
+		FOnTimeHitCallback Callback;
+		Callback.BindUFunction(Object, FName(*FunctionName));
+		FortGameState->RegisterDayPhaseHitCallback(Object, Callback, Phase, bRecurring, bBlockTriggeringThisCycle);
+	}
 }
 
 void UFortKismetLibrary::RegisterDayTimeHitCallback(UObject* Object, const FString& FunctionName, float TimeInHours, bool bRecurring, bool bBlockTriggeringThisCycle)
 {
+	if (AFortGameState* FortGameState = Object ? Cast<AFortGameState>(UGameplayStatics::GetGameState(Object)) : nullptr)
+	{
+		FOnTimeHitCallback Callback;
+		Callback.BindUFunction(Object, FName(*FunctionName));
+		FortGameState->RegisterTimeOfDayHitCallback(Object, Callback, TimeInHours, bRecurring, bBlockTriggeringThisCycle);
+	}
 }
 
 void UFortKismetLibrary::RegisterGridFoundation(ABuildingFoundation* BuildingFoundation)
@@ -1633,6 +1775,17 @@ void UFortKismetLibrary::SetExtendedSafeZoneInfo(const AActor* ControllerOrPawn,
 
 void UFortKismetLibrary::SetGlobalTimeOfDayManager(UObject* WorldContextObject, TSoftClassPtr<AInfo> InTimeOfDayManager)
 {
+	if (UWorld* World = GEngine->GetWorldFromContextObject(WorldContextObject, EGetWorldErrorMode::LogAndReturnNull))
+	{
+		if (AFortWorldSettings* FortWorldSettings = Cast<AFortWorldSettings>(World->GetWorldSettings()))
+		{
+			if (!World->IsGameWorld() || (World->IsGameWorld() && FortWorldSettings->HasAuthority()))
+			{
+				FortWorldSettings->WorldTimeOfDayManager = InTimeOfDayManager;
+				FortWorldSettings->RespawnTimeOfDayManager();
+			}
+		}
+	}
 }
 
 void UFortKismetLibrary::SetNiagaraAssetMatchActivation(UNiagaraComponent* NiagaraComponent, UNiagaraSystem* NiagaraSystem, bool bResetExistingOverrideParameters)
@@ -1641,6 +1794,11 @@ void UFortKismetLibrary::SetNiagaraAssetMatchActivation(UNiagaraComponent* Niaga
 
 void UFortKismetLibrary::SetOutlinePostProcessEnabled(UObject* WorldContextObject, const bool bEnablePostProcess)
 {
+	TScriptInterface<IFortTimeOfDayManagerInterface> TimeOfDayManager = GetContextualTimeOfDayManager(WorldContextObject);
+	if (TimeOfDayManager)
+	{
+		TimeOfDayManager->SetPostProcessMaterialEnabled(bEnablePostProcess);
+	}
 }
 
 void UFortKismetLibrary::SetProjectileMovementDrunkData(AFortProjectileBase* Projectile, const FProjectileMovementDrunkConfig& NewConfig)
@@ -1653,10 +1811,20 @@ void UFortKismetLibrary::SetSceneCaptureShowFlags(USceneCaptureComponent2D* Scen
 
 void UFortKismetLibrary::SetTimeOfDay(UObject* WorldContextObject, float TimeOfDay)
 {
+	TScriptInterface<IFortTimeOfDayManagerInterface> TimeOfDayManager = GetContextualTimeOfDayManager(WorldContextObject);
+	if (TimeOfDayManager)
+	{
+		TimeOfDayManager->SetTimeOfDay(TimeOfDay);
+	}
 }
 
 void UFortKismetLibrary::SetTimeOfDaySpeed(UObject* WorldContextObject, float TimeOfDaySpeedFactor)
 {
+	TScriptInterface<IFortTimeOfDayManagerInterface> TimeOfDayManager = GetContextualTimeOfDayManager(WorldContextObject);
+	if (TimeOfDayManager)
+	{
+		TimeOfDayManager->SetTimeOfDaySpeedFactor(TimeOfDaySpeedFactor);
+	}
 }
 
 bool UFortKismetLibrary::ShouldBlockQuestProgressReport(const UObject* WorldContextObject)

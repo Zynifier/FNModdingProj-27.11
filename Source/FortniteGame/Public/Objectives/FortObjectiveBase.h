@@ -35,6 +35,8 @@ class AFortObjectiveBase : public AFortMissionState
 {
 	GENERATED_BODY()
 
+	friend class AFortMission;
+
 public:
 	UFUNCTION(BlueprintImplementableEvent, BlueprintPure, BlueprintCosmetic, Category="Objective")
 	int32 BlueprintGetNumProgressBars() const;
@@ -89,6 +91,8 @@ public:
 
 	UFUNCTION(BlueprintCallable, BlueprintAuthorityOnly, Category="Objective", meta=(UnsafeDuringActorConstruction="true"))
 	virtual bool StartPlayingObjective();
+
+	virtual void HandleMissionEvent(const FFortMissionEvent& MissionEvent);
 
 	UPROPERTY(SaveGame)
 	TObjectPtr<UFortBadgeItemDefinition> ObjectiveRewardBadge;

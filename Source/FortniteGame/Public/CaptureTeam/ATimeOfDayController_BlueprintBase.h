@@ -19,6 +19,9 @@ class ATimeOfDayController_BlueprintBase : public AActor
 {
 	GENERATED_BODY()
 
+public:
+	ATimeOfDayController_BlueprintBase();
+
 protected:
 	UFUNCTION(BlueprintImplementableEvent, Category="Hidden", meta=(CallInEditor="true", DevelopmentOnly))
 	void SetPostProcessSettings();

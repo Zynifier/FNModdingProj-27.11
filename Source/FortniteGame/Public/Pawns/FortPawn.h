@@ -9,6 +9,7 @@
 #include "Engine/EngineTypes.h"
 #include "Engine/HitResult.h"
 #include "Engine/NetSerialization.h"
+#include "Engine/TimerHandle.h"
 #include "GameFramework/Character.h"
 #include "GameplayCueInterface.h"
 #include "GameplayEffect.h"
@@ -119,6 +120,7 @@ class USoundBase;
 class USoundEffectSourcePresetChain;
 class UTexture;
 class UWeaponHitNotifyAudioBank;
+struct FFortSpokenLine;
 enum class EFortAbilityTargetingSource : uint8;
 enum class EFortControlRecoveryBehavior : uint8;
 enum class EFortSoundIndicatorTypes : uint8;
@@ -1128,6 +1130,8 @@ public:
 	UPROPERTY(BlueprintReadOnly, Transient, Category="Death")
 	TObjectPtr<USkeletalMeshSocket> DeathHitSocket;
 
+	bool bIsForceKilling;
+
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="TeamBeacon")
 	float TeamBeaconMaxDist;
 
@@ -1364,6 +1368,42 @@ public:
 	virtual UAbilitySystemComponent* GetAbilitySystemComponent() const override;
 
 	virtual void ForceReplication() override;
+
+	virtual void ForceKill(FGameplayTagContainer DeathReasons, AController* KillerController, AActor* KillerActor);
+
+	virtual void ForceKillByTag(const FGameplayTag& DeathReason, AController* KillerController, AActor* KillerActor);
+
+	virtual void KillPawn(APawn* KillerPawn);
+
+	virtual void Suicide();
+
+	virtual UFortFeedbackBank* GetFeedbackBank() const;
+
+	virtual bool PlayFeedbackLine(const FFortSpokenLine& Line, bool bAllowReplication);
+
+	virtual bool PlaySpokenLineLocal(const FFortSpokenLine& Line);
+
+	virtual void PlayPendingSpokenLine(int32 ChordIndex);
+
+	virtual bool IsSpokenLinePlaying(int32 ChordIndex);
+
+	virtual void HandleDeath(float Damage, const FGameplayTagContainer& DamageTags, const FGameplayEffectContextHandle& EffectContext, AController* InstigatedBy, AActor* DamageCauser);
+
+	virtual void HandleKilled(float Damage, const FGameplayTagContainer& DamageTags, const FGameplayEffectSpec& Spec, const FGameplayEffectContextHandle& EffectContext, AController* InstigatedBy, AActor* DamageCauser);
+
+	void TriggerDiedFeedback(const FGameplayTagContainer& DamageTags, AController* InstigatedBy);
+
+	void FinishCurrentSpokenLine(int32 ChordIndex);
+
+	float GetFeedbackEventLastPlayedTime(FName EventName) const;
+
+	void SetFeedbackEventLastPlayedTime(FName EventName, float Time);
+
+	void Spot();
+
+	void FinishReplicatedSpokenLine(int32 ChordIndex);
+
+	void OnStaySpottedTimeExpired();
 
 protected:
 	UFUNCTION(BlueprintCallable, Category="Tags")
@@ -1657,6 +1697,8 @@ protected:
 	UPROPERTY(Transient, ReplicatedUsing=OnRep_VocalChords)
 	TArray<FFortPawnVocalChord> VocalChords;
 
+	TMap<FName, float> FeedbackEventLastPlayedTimes;
+
 	UPROPERTY()
 	FActiveGameplayEffectHandle MaxHealthApplicationHandle;
 
@@ -1722,6 +1764,8 @@ protected:
 
 	UPROPERTY(EditDefaultsOnly, Category="AnimationURO")
 	TMap<int32, int32> LODToFrameSkipMap;
+
+	FTimerHandle SpottedTimerHandle;
 
 	UPROPERTY(ReplicatedUsing=OnRep_Sentence)
 	FFortConversationSentence CurrentSentence;

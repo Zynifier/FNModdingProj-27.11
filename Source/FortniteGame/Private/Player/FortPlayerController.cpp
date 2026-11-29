@@ -2,6 +2,49 @@
 
 #include "Player/FortPlayerController.h"
 #include "Net/UnrealNetwork.h"
+#include "Components/CapsuleComponent.h"
+#include "GameFramework/Character.h"
+#include "GameFramework/CharacterMovementComponent.h"
+#include "Kismet/KismetMathLibrary.h"
+#include "Materials/MaterialParameterCollectionInstance.h"
+#include "Pawns/FortPlayerPawn.h"
+
+namespace
+{
+	FVector GetPawnWorldLocation(AFortPlayerPawn* Pawn)
+	{
+		USceneComponent* PawnRootComponent = Pawn->GetRootComponent();
+		if (Pawn->GetLocalRole() < ROLE_AutonomousProxy && Pawn->GetMesh() != nullptr && Pawn->GetCapsuleComponent() != nullptr)
+		{
+			UCharacterMovementComponent* PawnMovement = Pawn->GetCharacterMovement();
+			FNetworkPredictionData_Client_Character* PredictionData = PawnMovement->GetPredictionData_Client_Character();
+			const FVector RootLocation = PawnRootComponent ? PawnRootComponent->GetComponentLocation() : FVector::ZeroVector;
+			if (PawnMovement->NetworkSmoothingMode == ENetworkSmoothingMode::Disabled)
+			{
+				return RootLocation;
+			}
+			return RootLocation + PredictionData->MeshTranslationOffset;
+		}
+		return PawnRootComponent ? PawnRootComponent->GetComponentLocation() : FVector::ZeroVector;
+	}
+}
+
+void AFortPlayerController::AssignInitialStartSpot(AActor* InStartSpot)
+{
+	StartSpot = InStartSpot;
+	if (StartSpot.IsValid())
+	{
+		bAssignedStartSpawn = true;
+
+		USceneComponent* StartSpotRootComponent = StartSpot.Get()->GetRootComponent();
+		const FVector StartSpotLocation = StartSpotRootComponent ? StartSpotRootComponent->GetComponentLocation() : FVector::ZeroVector;
+		PendingSpectatorLocation = FVector(StartSpotLocation.X, StartSpotLocation.Y, StartSpotLocation.Z + 160.0);
+
+		const FRotator StartSpotRotation = StartSpotRootComponent ? StartSpotRootComponent->GetComponentRotation() : FRotator::ZeroRotator;
+		SetInitialLocationAndRotation(PendingSpectatorLocation, StartSpotRotation);
+		ClientSetLocation(PendingSpectatorLocation, StartSpotRotation);
+	}
+}
 
 void AFortPlayerController::AddDamageNumber(float Damage, AActor* DamagedActor, APawn* DamageCauser, const FGameplayEffectContextHandle& EffectContext, const FGameplayTagContainer& DamageTags, bool bIsCriticalDamage, const FVector& OverridePosition, const FVector& HitNormal, bool bShowZeroDamage)
 {
@@ -1749,4 +1792,48 @@ bool AFortPlayerController::IsInEmoteProximityGroup(FName GroupName) const
 
 void AFortPlayerController::ClearEmoteProximityGroup(FName GroupName)
 {
+}
+
+void AFortPlayerController::UpdatePlayerMaterialParameters(UMaterialParameterCollectionInstance* Instance)
+{
+	if (!Instance)
+	{
+		return;
+	}
+	FVector PlayerPosition = FVector::ZeroVector;
+	FVector PlayerCapsuleBottomPosition = FVector::ZeroVector;
+	FVector PlayerDirection = FVector::ForwardVector;
+	ACharacter* PlayerCharacter = Character;
+	if (PlayerCharacter == nullptr)
+	{
+		PlayerCharacter = Cast<ACharacter>(GetViewTarget());
+	}
+	if (PlayerCharacter != nullptr)
+	{
+		FVector BasePosition;
+		if (AFortPlayerPawn* PlayerPawn = Cast<AFortPlayerPawn>(PlayerCharacter))
+		{
+			BasePosition = GetPawnWorldLocation(PlayerPawn);
+		}
+		else
+		{
+			USceneComponent* CharacterRootComponent = PlayerCharacter->GetRootComponent();
+			BasePosition = CharacterRootComponent ? CharacterRootComponent->GetComponentLocation() : FVector::ZeroVector;
+		}
+		PlayerPosition = BasePosition;
+		PlayerCapsuleBottomPosition = BasePosition;
+		if (UCapsuleComponent* Capsule = PlayerCharacter->GetCapsuleComponent())
+		{
+			PlayerCapsuleBottomPosition.Z -= Capsule->GetScaledCapsuleHalfHeight();
+		}
+		USceneComponent* DirectionRootComponent = PlayerCharacter->GetRootComponent();
+		const FRotator PlayerRotation = DirectionRootComponent ? DirectionRootComponent->GetComponentRotation() : FRotator::ZeroRotator;
+		PlayerDirection = PlayerRotation.Vector();
+	}
+	static const FName PlayerPositionName(TEXT("PlayerPosition"));
+	static const FName PlayerCapsuleBottomPositionName(TEXT("PlayerCapsuleBottomPosition"));
+	static const FName PlayerDirectionName(TEXT("PlayerDirection"));
+	Instance->SetVectorParameterValue(PlayerPositionName, UKismetMathLibrary::Conv_VectorToLinearColor(PlayerPosition));
+	Instance->SetVectorParameterValue(PlayerCapsuleBottomPositionName, UKismetMathLibrary::Conv_VectorToLinearColor(PlayerCapsuleBottomPosition));
+	Instance->SetVectorParameterValue(PlayerDirectionName, UKismetMathLibrary::Conv_VectorToLinearColor(PlayerDirection));
 }

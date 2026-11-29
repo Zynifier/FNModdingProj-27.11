@@ -94,6 +94,8 @@ class AFortPlayerControllerZone : public AFortPlayerControllerGameplay, public I
 	GENERATED_BODY()
 
 public:
+	FSimpleMulticastDelegate& GetOnViewTargetChangedDelegate() { return OnViewTargetChangedNative; }
+
 	UFUNCTION(BlueprintCallable, Category="Cosmetics")
 	void AllowLoadoutRefresh();
 
@@ -318,6 +320,10 @@ protected:
 
 	UPROPERTY(BlueprintAssignable)
 	FOnPossessedPawnDied OnPossessedPawnDied;
+
+	uint8 Pad_38A0[0x78];
+	FSimpleMulticastDelegate OnViewTargetChangedNative;
+	uint8 Pad_3928[0x38];
 
 	UPROPERTY(Transient)
 	TScriptInterface<IFortHUDTargetUnderReticleInterface> HUDTargetUnderReticle;

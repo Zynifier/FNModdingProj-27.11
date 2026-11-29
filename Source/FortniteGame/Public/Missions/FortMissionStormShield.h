@@ -86,6 +86,22 @@ public:
 	UFUNCTION(BlueprintCallable, BlueprintAuthorityOnly, Category="Storm Shield")
 	void InitializeRadiusValue(const float InRadius);
 
+	virtual float GetSafeZoneRadius() const override;
+
+	virtual FVector GetSafeZoneCenter() const override;
+
+	virtual float GetSafeZoneNextRadius() const override;
+
+	virtual FVector GetSafeZoneNextCenter() const override;
+
+	virtual float GetSafeZoneNextNextRadius() const override;
+
+	virtual FVector GetSafeZoneNextNextCenter() const override;
+
+	virtual int32 GetNumSafeZonePhases() const override;
+
+	virtual int32 GetCurrentSafeZonePhase() const override;
+
 	UFUNCTION(BlueprintPure, BlueprintAuthorityOnly, Category="Storm Shield")
 	virtual bool IsInStormShield(FVector TestLocation) const;
 

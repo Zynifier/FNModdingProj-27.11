@@ -608,7 +608,7 @@ public:
 	static AFortPlayerPawn* GetClosestFortPlayerPawnByTeamAffiliation(const UObject* WorldContextObject, const FVector& Position, const AActor* TeamAffiliationActor = nullptr, const EFortTeamAffiliation::Type TeamAffiliation = EFortTeamAffiliation::Hostile);
 
 	UFUNCTION(BlueprintPure, Category="TimeOfDay", meta=(WorldContext="WorldContextObject"))
-	static TScriptInterface<IFortTimeOfDayManagerInterface> GetContextualTimeOfDayManager(UObject* WorldContextObject);
+	static FORTNITEGAME_API TScriptInterface<IFortTimeOfDayManagerInterface> GetContextualTimeOfDayManager(UObject* WorldContextObject);
 
 	UFUNCTION(BlueprintPure, Category="Fortnite")
 	static AController* GetControllerFromActor(AActor* Actor);
@@ -683,7 +683,7 @@ public:
 	static void GetGenericDamageSurfaceTypeTag(const AActor* Actor, FGameplayTag& OutSurfaceTypeTag);
 
 	UFUNCTION(BlueprintPure, Category="TimeOfDay", meta=(WorldContext="WorldContextObject"))
-	static TScriptInterface<IFortTimeOfDayManagerInterface> GetGlobalTimeOfDayManager(UObject* WorldContextObject);
+	static FORTNITEGAME_API TScriptInterface<IFortTimeOfDayManagerInterface> GetGlobalTimeOfDayManager(UObject* WorldContextObject);
 
 	UFUNCTION(BlueprintCallable, Category="Fortnite | Held Objects")
 	static AActor* GetHeldObjectAttachedToPlayer(const AFortPlayerPawn* FortPawn);

@@ -21,6 +21,8 @@ class DAYSEQUENCE_API UDaySequence : public UMovieSceneSequence, public IInterfa
 public:
 	UDaySequence(const FObjectInitializer& ObjectInitializer = FObjectInitializer::Get());
 
+	virtual void Initialize(EObjectFlags Flags);
+
 public:
 	UPROPERTY(Export, meta=(EditInline="true"))
 	TObjectPtr<UMovieScene> MovieScene;

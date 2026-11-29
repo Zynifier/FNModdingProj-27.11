@@ -284,6 +284,8 @@ public:
 	UFUNCTION(BlueprintPure, Category="BattleRoyaleGamePhaseLogic", meta=(DisplayName="GetBattleRoyaleGamePhaseLogicComponent", WorldContext="WorldContextObject"))
 	static UFortGameStateComponent_BattleRoyaleGamePhaseLogic* Get(const UObject* WorldContextObject);
 
+	static UFortGameStateComponent_BattleRoyaleGamePhaseLogic* Get(const UWorld* World);
+
 	UFUNCTION(BlueprintPure, Category="BattleRoyaleGamePhaseLogic")
 	EAirCraftBehavior GetAircraftBehavior() const;
 
@@ -313,6 +315,30 @@ public:
 
 	UFUNCTION(BlueprintPure, Category="BattleRoyaleGamePhaseLogic")
 	float GetWarmupCountdownStartTime() const;
+
+	virtual EFortSafeZoneState GetSafeZoneState() const override;
+
+	virtual bool UnknownVirtual_3() const override;
+
+	virtual bool UnknownVirtual_5() const override;
+
+	virtual EAthenaGamePhaseStep GetSafeZoneGamePhaseStep() const override;
+
+	virtual bool UnknownVirtual_7(EAthenaGamePhaseStep InGamePhaseStep) const override;
+
+	virtual float GetSafeZoneGamePhaseStepTimeRemaining() const override;
+
+	virtual float GetSafeZoneRadius() const override;
+
+	virtual FVector GetSafeZoneCenter() const override;
+
+	virtual float GetSafeZoneNextRadius() const override;
+
+	virtual FVector GetSafeZoneNextCenter() const override;
+
+	virtual float GetSafeZoneNextNextRadius() const override;
+
+	virtual FVector GetSafeZoneNextNextCenter() const override;
 
 	UFUNCTION(BlueprintCallable, Category="BattleRoyaleGamePhaseLogic")
 	void InitializeSafeZoneLocations();
@@ -579,6 +605,8 @@ private:
 
 	UPROPERTY(Replicated)
 	int32 TotalFinalCountdownTime;
+
+	float GamePhaseStepTimeRemaining;
 
 };
 

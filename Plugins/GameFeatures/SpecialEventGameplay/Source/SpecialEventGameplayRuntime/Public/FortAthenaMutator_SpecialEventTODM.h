@@ -4,6 +4,7 @@
 
 #include "CoreMinimal.h"
 #include "GameplayTagContainer.h"
+#include "Engine/TimerHandle.h"
 #include "Athena/Modifiers/FortAthenaMutator.h"
 #include "Player/FortCheatManager_Coupled.h"
 #include "FortAthenaMutator_SpecialEventTODM.generated.h"
@@ -41,19 +42,19 @@ struct FSpecialEventTODMSubphaseData
 
 public:
 	UPROPERTY(EditDefaultsOnly, Category="SpecialEventTODMSubphaseData", meta=(ClampMin="0.000000", UIMin="0.000000"))
-	float PhaseTime;
+	float PhaseTime = 0.0f;
 
 	UPROPERTY(EditDefaultsOnly, Category="SpecialEventTODMSubphaseData")
-	ESpecialEventTODMModifyType ModifyType;
+	ESpecialEventTODMModifyType ModifyType = ESpecialEventTODMModifyType::Keep;
 
 	UPROPERTY(EditDefaultsOnly, Category="SpecialEventTODMSubphaseData", meta=(EditCondition="ModifyType == ESpecialEventTODMModifyType::Spawn"))
 	TSubclassOf<AActor> SpawnClass;
 
 	UPROPERTY(EditDefaultsOnly, Category="SpecialEventTODMSubphaseData")
-	float TimeOfDay;
+	float TimeOfDay = -1.0f;
 
 	UPROPERTY(EditDefaultsOnly, Category="SpecialEventTODMSubphaseData")
-	float SpeedFactor;
+	float SpeedFactor = -1.0f;
 
 };
 
@@ -69,6 +70,8 @@ public:
 	UPROPERTY(EditDefaultsOnly, Category="SpecialEventTODMPhaseData")
 	TArray<FSpecialEventTODMSubphaseData> SubphaseDataArray;
 
+	int32 PhaseIndex = INDEX_NONE;
+
 };
 
 UCLASS(Config=Game, MinimalAPI, BlueprintType, HideCategories=("Actor", "Cooking", "Events", "FortAthenaMutator", "HLOD", "LOD", "Mutator", "Replication", "Tick", "Input", "Movement", "Collision", "Rendering", "HLOD", "WorldPartition", "DataLayers", "Transformation"), ShowCategories=("Input|MouseInput", "Input|TouchInput"))
@@ -76,13 +79,50 @@ class AFortAthenaMutator_SpecialEventTODM : public AFortAthenaMutator
 {
 	GENERATED_BODY()
 
+public:
+	AFortAthenaMutator_SpecialEventTODM(const FObjectInitializer& ObjectInitializer);
+
+	virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
+
 protected:
+	virtual void BeginPlay() override;
+
 	UPROPERTY(EditDefaultsOnly, Category="TimeOfDayManager")
 	TArray<FSpecialEventTODMPhaseData> PhaseDataArray;
 
 private:
+	void WaitForSpecialEventScript();
+
 	UFUNCTION()
 	void OnPhaseActivated(ASpecialEventScript* InSpecialEventScript, ASpecialEventPhase* InSpecialEventPhase);
+
+	void StartPhase(int32 PhaseIndex);
+
+	void SkipPhase(bool bPhaseAlreadyInProgress);
+
+	void StartSubphaseTimer(int32 PhaseIndex, int32 SubphaseIndex);
+
+	void SubphaseTimerCallback();
+
+	void ModifyTODM();
+
+	void ModifyTODMTime(float SkipTime);
+
+	FString GetPhaseString(int32 PhaseIndex = INDEX_NONE) const;
+
+	FString GetSubphaseString(int32 PhaseIndex, int32 SubphaseIndex) const;
+
+	FSpecialEventTODMPhaseData* GetPhaseData(int32 PhaseIndex);
+
+	FSpecialEventTODMSubphaseData* GetSubphaseData(int32 PhaseIndex, int32 SubphaseIndex);
+
+	float GetPhaseDuration(float PhaseIndex) const;
+
+	float GetPreSubphaseTime(float PhaseIndex, float SubphaseIndex);
+
+	TScriptInterface<IFortTimeOfDayManagerInterface> GetGameStateTODM() const;
+
+	TScriptInterface<IFortTimeOfDayManagerInterface> GetPersistentTODM(bool bLogWarnings) const;
 
 	UPROPERTY()
 	TObjectPtr<ASpecialEventScript> SpecialEventScript;
@@ -92,6 +132,8 @@ private:
 
 	UPROPERTY(Replicated)
 	int32 SubphaseIndexInProgress;
+
+	FTimerHandle SubphaseTimerHandle;
 
 	UPROPERTY(Replicated)
 	TScriptInterface<IFortTimeOfDayManagerInterface> SpawnedTODM;
@@ -111,4 +153,3 @@ public:
 	void SpecialEventTODM_ToggleDebug();
 
 };
-

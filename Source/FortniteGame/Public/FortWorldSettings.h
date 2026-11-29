@@ -4,6 +4,7 @@
 
 #include "CoreMinimal.h"
 #include "Engine/DataTable.h"
+#include "Engine/World.h"
 #include "Fonts/SlateFontInfo.h"
 #include "GameFramework/WorldSettings.h"
 #include "GameplayTagContainer.h"
@@ -13,6 +14,7 @@
 #include "UObject/SoftObjectPath.h"
 #include "WorldPartition/HLOD/HLODProviderInterface.h"
 #include "Building/BuildingFoundationStreamingData.h"
+#include "FortGameStateBase.h"
 #include "FortTimeOfDayEditorViewSettings.h"
 #include "Items/FortPlaysetSettings.h"
 #include "FortWorldSettings.generated.h"
@@ -116,13 +118,21 @@ class AFortWorldSettings : public AWorldSettings, public IWorldPartitionHLODProv
 {
 	GENERATED_BODY()
 
+	friend class UFortKismetLibrary;
+	friend class UFortVolumeTimeOfDayComponent;
+	friend class UFortPlayspaceComponent_WorldTimeOfDayOverride;
+	friend class UFortTimeOfDayWeatherComponent;
+	friend class UFortLevelOverlayManager;
+
 public:
+	AFortWorldSettings(const FObjectInitializer& ObjectInitializer);
+
 	UFUNCTION(BlueprintCallable, Category="TimeOfDay")
 	void DisableAllTimeOfDayManagers(bool bState);
 
 #if WITH_EDITOR
 	UFUNCTION(BlueprintCallable, Category="EditorOnly")
-	TScriptInterface<IFortTimeOfDayManagerInterface> GetTimeOfDayManager();
+	TScriptInterface<IFortTimeOfDayManagerInterface> GetTimeOfDayManager() { return TimeOfDayManager; }
 #endif
 
 	UPROPERTY(Transient)
@@ -287,6 +297,25 @@ public:
 
 	virtual bool BuildHLODActor(const FBuildHLODActorParams& BuildHLODActorParams) override;
 
+	virtual void PreInitializeComponents() override;
+	virtual void PostRegisterAllComponents() override;
+	virtual void PostUnregisterAllComponents() override;
+	virtual void PostActorCreated() override;
+	virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
+
+#if WITH_EDITOR
+	virtual void PostEditChangeProperty(FPropertyChangedEvent& PropertyChangedEvent) override;
+	virtual void PostEditUndo() override;
+#endif
+
+	FORTNITEGAME_API void RespawnTimeOfDayManager();
+
+	FORTNITEGAME_API TSubclassOf<AInfo> GetWorldTimeOfDayManagerClass() const;
+
+#if WITH_EDITOR
+	FORTNITEGAME_API void UpdateTimeOfDayManagerHiddenEditorViews();
+#endif
+
 protected:
 	UPROPERTY(EditAnywhere, Category="TimeOfDay")
 	uint8 bShowTimeOfDayManager : 1;
@@ -366,6 +395,18 @@ private:
 	bool bGeneratePlaysetDeprecated;
 #endif
 
+	TScriptInterface<IFortTimeOfDayManagerInterface> CreateTimeOfDayManager();
+
+	void UpdateWorldSettingsOverrides(bool bRespawnTimeOfDayManager);
+
+	void HandlePostWorldInitialization(UWorld* World, const UWorld::InitializationValues IVS);
+
+	void CreateLevelOverlayManager();
+
+public:
+	FOnTimeOfDayManagerChanged OnTimeOfDayManagerChanged;
+
+private:
 	UPROPERTY(Transient, DuplicateTransient, NonTransactional)
 	TScriptInterface<IFortTimeOfDayManagerInterface> TimeOfDayManager;
 

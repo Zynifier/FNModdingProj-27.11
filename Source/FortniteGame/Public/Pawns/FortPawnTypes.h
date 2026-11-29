@@ -5,6 +5,7 @@
 #include "CoreMinimal.h"
 #include "Engine/EngineTypes.h"
 #include "Engine/NetSerialization.h"
+#include "Engine/TimerHandle.h"
 #include "GameplayTagContainer.h"
 #include "Math/MathFwd.h"
 #include "Styling/SlateBrush.h"
@@ -279,6 +280,10 @@ public:
 
 	UPROPERTY(NotReplicated)
 	FFortSpokenLine CurrentSpokenLine;
+
+	FTimerHandle LineTimerHandle;
+
+	FTimerHandle CurrentLineTimerHandle;
 
 };
 

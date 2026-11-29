@@ -2,6 +2,49 @@
 
 #include "Missions/FortMission.h"
 #include "Net/UnrealNetwork.h"
+#include "Engine/LocalPlayer.h"
+#include "Engine/World.h"
+#include "Missions/FortMissionManager.h"
+#include "Objectives/FortObjectiveBase.h"
+#include "GameFramework/OnlineReplStructs.h"
+#include "GameFramework/PlayerController.h"
+#include "GameFramework/PlayerState.h"
+#include "Player/FortPlayerController.h"
+
+DEFINE_LOG_CATEGORY(LogFortMission);
+
+namespace
+{
+	struct FHandleMissionEventParams
+	{
+		FGuid MissionGuid;
+		FGameplayTagContainer ObjectiveHandle;
+		UFortMissionEventParams* Params;
+		UObject* EventFocus;
+		UDataAsset* EventContent;
+		AActor* EventInstigator;
+		int32 GenericInt;
+		float GenericFloat;
+		FText GenericText;
+		FGameplayTagContainer GameplayTags;
+		FFortMissionEvent MissionEvent;
+	};
+
+	FUniqueNetIdRepl GetControllerUniqueNetId(const APlayerController* PlayerController)
+	{
+		if (const ULocalPlayer* LocalPlayer = Cast<ULocalPlayer>(PlayerController->Player))
+		{
+			return LocalPlayer->GetPreferredUniqueNetId();
+		}
+
+		if (PlayerController->PlayerState != nullptr)
+		{
+			return PlayerController->PlayerState->GetUniqueId();
+		}
+
+		return FUniqueNetIdRepl();
+	}
+}
 
 void AFortMission::AddCompletionTag(FGameplayTag NewCompletionTag)
 {
@@ -33,7 +76,31 @@ void AFortMission::AddOrRemoveTimerTime_Implementation(float TimeToAdd)
 
 bool AFortMission::AddParticipantAccount(AFortPlayerController* PlayerController)
 {
-	return false;
+	if (PlayerController == nullptr)
+	{
+		return false;
+	}
+
+	const FUniqueNetIdRepl ParticipantId = GetControllerUniqueNetId(PlayerController);
+	ParticipatingButDisconnectedAccounts.Remove(ParticipantId);
+	ParticipatingAccounts.AddUnique(ParticipantId);
+	return true;
+}
+
+bool AFortMission::MarkParticipantDisconnected(AFortPlayerController* PlayerController)
+{
+	if (PlayerController == nullptr)
+	{
+		return false;
+	}
+
+	const FUniqueNetIdRepl ParticipantId = GetControllerUniqueNetId(PlayerController);
+	const bool bRemoved = ParticipatingAccounts.Remove(ParticipantId) > 0;
+	if (bRemoved)
+	{
+		ParticipatingButDisconnectedAccounts.AddUnique(ParticipantId);
+	}
+	return bRemoved;
 }
 
 void AFortMission::ApplyTieredModifierSet(const TArray<FTieredModifierSetData>& ModifierSetData, int32 Tier, int32 WaveNum, bool bDeferTemporaryModifiers, TArray<FActiveGameplayModifierHandle>& OutAppliedModifiers)
@@ -403,4 +470,207 @@ void AFortMission::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLife
 	DOREPLIFETIME(AFortMission, StartingDay);
 	DOREPLIFETIME(AFortMission, ChosenRewardIdx);
 	DOREPLIFETIME(AFortMission, PotentialBadgesArray);
+}
+
+bool AFortMission::SendMissionEventToObject(UObject* Object, const FFortMissionEvent& MissionEvent)
+{
+	if (Object == nullptr)
+	{
+		return false;
+	}
+
+	const FName HandlerName(*FString::Printf(TEXT("HandleMissionEvent_%s"), *MissionEvent.EventType.ToString()));
+	UFunction* HandlerFunction = Object->FindFunction(HandlerName);
+	if (HandlerFunction == nullptr)
+	{
+		return false;
+	}
+
+	FHandleMissionEventParams HandlerParams;
+	HandlerParams.MissionGuid = MissionEvent.MissionGuid;
+	HandlerParams.ObjectiveHandle = MissionEvent.ObjectiveHandle;
+	HandlerParams.Params = MissionEvent.Params;
+	HandlerParams.EventFocus = MissionEvent.EventFocus;
+	HandlerParams.EventContent = MissionEvent.EventContent;
+	HandlerParams.EventInstigator = MissionEvent.EventInstigator;
+	HandlerParams.GenericInt = MissionEvent.GenericInt;
+	HandlerParams.GenericFloat = MissionEvent.GenericFloat;
+	HandlerParams.GenericText = MissionEvent.GenericText;
+	HandlerParams.GameplayTags = MissionEvent.GameplayTags;
+	HandlerParams.MissionEvent = MissionEvent;
+	Object->ProcessEvent(HandlerFunction, &HandlerParams);
+	return true;
+}
+
+bool AFortMission::IsMissionFinished() const
+{
+	return static_cast<uint8>(static_cast<uint8>(MissionStatus) - 2) <= 2;
+}
+
+AFortObjectiveBase* AFortMission::FindObjectiveByHandle(const FGameplayTagContainer& ObjectiveHandle) const
+{
+	if (ObjectiveHandle.IsEmpty())
+	{
+		return nullptr;
+	}
+
+	for (int32 ObjectiveIndex = 0; ObjectiveIndex < ActiveObjectives.Num(); ++ObjectiveIndex)
+	{
+		AFortObjectiveBase* Objective = ActiveObjectives[ObjectiveIndex];
+		if (Objective != nullptr && Objective->ObjectiveHandle.HasAll(ObjectiveHandle))
+		{
+			return Objective;
+		}
+	}
+
+	return nullptr;
+}
+
+void AFortMission::SetMissionStatus(EFortMissionStatus NewStatus)
+{
+	if (NewStatus == MissionStatus)
+	{
+		return;
+	}
+
+	AFortMissionManager* MissionManager = AFortMissionManager::GetFortMissionManager(GetWorld());
+	static const FName UndefinedEventName(TEXT("Undefined"));
+	static const FName MissionSucceededEventName(TEXT("MissionSucceeded"));
+	static const FName MissionFailedEventName(TEXT("MissionFailed"));
+	static const FName MissionNeutralCompletionEventName(TEXT("MissionNeutralCompletion"));
+
+	FFortMissionEvent MissionEvent;
+	MissionEvent.EventType = UndefinedEventName;
+	switch (NewStatus)
+	{
+	case EFortMissionStatus::Failed:
+	{
+		UFortMissionFailedParams* FailedParams = NewObject<UFortMissionFailedParams>(GetTransientPackage());
+		FailedParams->FailedMission = this;
+		MissionEvent.EventType = MissionFailedEventName;
+		MissionEvent.Params = FailedParams;
+		break;
+	}
+	case EFortMissionStatus::Succeeded:
+	{
+		UFortMissionSucceededParams* SucceededParams = NewObject<UFortMissionSucceededParams>(GetTransientPackage());
+		SucceededParams->SucceededMission = this;
+		MissionEvent.EventType = MissionSucceededEventName;
+		MissionEvent.Params = SucceededParams;
+		break;
+	}
+	case EFortMissionStatus::NeutralCompletion:
+	{
+		UFortMissionNeutralCompleteParams* NeutralParams = NewObject<UFortMissionNeutralCompleteParams>(GetTransientPackage());
+		NeutralParams->NeutrallyCompletedMission = this;
+		MissionEvent.EventType = MissionNeutralCompletionEventName;
+		MissionEvent.Params = NeutralParams;
+		break;
+	}
+	default:
+		break;
+	}
+
+	MissionStatus = NewStatus;
+	if (MissionManager != nullptr && MissionEvent.EventType != UndefinedEventName)
+	{
+		MissionManager->ExecuteMissionEvent(MissionEvent);
+	}
+
+	UE_LOG(LogFortMission, Log, TEXT("Mission %s: New Mission status is %s"), *GetFName().ToString(), *StaticEnum<EFortMissionStatus>()->GetNameStringByValue(static_cast<int64>(NewStatus)));
+}
+
+void AFortMission::HandleMissionEvent(const FFortMissionEvent& InMissionEvent)
+{
+	if (InMissionEvent.MissionGuid.IsValid() && MissionGuid != InMissionEvent.MissionGuid)
+	{
+		return;
+	}
+
+	static const FName BuildingDamagedEventName(TEXT("BuildingDamaged"));
+	static const FName MissionSucceededEventName(TEXT("MissionSucceeded"));
+	static const FName MissionFailedEventName(TEXT("MissionFailed"));
+	static const FName MissionForceSuccessEventName(TEXT("MissionForceSuccess"));
+	static const FName MissionForceFailureEventName(TEXT("MissionForceFailure"));
+
+	FFortMissionEvent MissionEvent(InMissionEvent);
+
+	UFortMissionSucceededParams* SucceededParams = Cast<UFortMissionSucceededParams>(MissionEvent.Params);
+	UFortMissionFailedParams* FailedParams = Cast<UFortMissionFailedParams>(MissionEvent.Params);
+	UFortMissionNeutralCompleteParams* NeutralParams = Cast<UFortMissionNeutralCompleteParams>(MissionEvent.Params);
+	if ((SucceededParams != nullptr && SucceededParams->SucceededMission == this)
+		|| (FailedParams != nullptr && FailedParams->FailedMission == this)
+		|| (NeutralParams != nullptr && NeutralParams->NeutrallyCompletedMission == this))
+	{
+		MissionEvent.MissionGuid = MissionGuid;
+	}
+
+	if (MissionEvent.EventType == BuildingDamagedEventName && MissionEvent.Params != nullptr)
+	{
+		if (UFortBuildingDamagedParams* BuildingDamagedParams = Cast<UFortBuildingDamagedParams>(MissionEvent.Params))
+		{
+			if (AFortPlayerController* DamagingPlayer = Cast<AFortPlayerController>(BuildingDamagedParams->DamagedBy))
+			{
+				const TWeakObjectPtr<AFortPlayerController> DamagingPlayerKey(DamagingPlayer);
+				if (float* DamageDealt = DamageDealtByPlayer.Find(DamagingPlayerKey))
+				{
+					*DamageDealt = MissionEvent.GenericFloat + *DamageDealt;
+				}
+				else
+				{
+					DamageDealtByPlayer.Add(DamagingPlayerKey, MissionEvent.GenericFloat);
+				}
+			}
+		}
+	}
+
+	if (!IsMissionFinished() || MissionEvent.EventType == MissionSucceededEventName || MissionEvent.EventType == MissionFailedEventName)
+	{
+		SendMissionEventToObject(this, MissionEvent);
+
+		if (MissionEvent.ObjectiveHandle.Num() > 0)
+		{
+			AFortObjectiveBase* Objective = FindObjectiveByHandle(MissionEvent.ObjectiveHandle);
+			if (Objective != nullptr && (Objective->bAcceptsMissionEventsWhenFinished || static_cast<uint8>(static_cast<uint8>(Objective->ObjectiveStatus) - 2) > 1))
+			{
+				Objective->HandleMissionEvent(MissionEvent);
+			}
+		}
+		else
+		{
+			for (int32 ObjectiveIndex = 0; ObjectiveIndex < ActiveObjectives.Num(); ++ObjectiveIndex)
+			{
+				AFortObjectiveBase* Objective = ActiveObjectives[ObjectiveIndex];
+				if (Objective != nullptr)
+				{
+					if (Objective->bAcceptsMissionEventsWhenFinished || static_cast<uint8>(static_cast<uint8>(Objective->ObjectiveStatus) - 2) > 1)
+					{
+						Objective->HandleMissionEvent(MissionEvent);
+					}
+				}
+			}
+		}
+
+		if (AFortMissionManager* MissionManager = AFortMissionManager::GetFortMissionManager(GetWorld()))
+		{
+			TArray<TWeakObjectPtr<UObject>> EventReceivers;
+			MissionManager->GetMissionEventReceivers(EventReceivers, MissionGuid);
+			if (EventReceivers.Num() > 0)
+			{
+				MissionManager->DispatchToReceivers(MissionEvent, EventReceivers);
+			}
+
+			if (!IsMissionFinished())
+			{
+				if (MissionEvent.EventType == MissionForceSuccessEventName)
+				{
+					SetMissionStatus(EFortMissionStatus::Succeeded);
+				}
+				if (MissionEvent.EventType == MissionForceFailureEventName)
+				{
+					SetMissionStatus(EFortMissionStatus::Failed);
+				}
+			}
+		}
+	}
 }

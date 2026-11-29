@@ -16,6 +16,9 @@ struct PLAYSPACESYSTEM_API FPlayspaceUser : public FFastArraySerializerItem
 {
 	GENERATED_BODY()
 
+	friend class UPlayspaceLibrary;
+	friend struct FPlayspaceUserList;
+
 protected:
 	UPROPERTY(BlueprintReadOnly, Category="PlayspaceUser")
 	FUniqueNetIdRepl UserId;
@@ -37,6 +40,8 @@ struct PLAYSPACESYSTEM_API FPlayspaceUserList : public FFastArraySerializer
 	GENERATED_BODY()
 
 public:
+	bool FindUser(const FUniqueNetIdRepl& UserId, FPlayspaceUser& OutUser) const;
+
 	UPROPERTY(Transient, NotReplicated)
 	TObjectPtr<APlayspace> Playspace;
 

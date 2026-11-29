@@ -10,6 +10,8 @@
 #include "FortGameMode.generated.h"
 
 class AFortGameSession;
+class AGameSession;
+class AInfo;
 class AFortMissionGenerationManager;
 class AFortMissionManager;
 class AFortPlayerControllerGameplay;
@@ -118,6 +120,21 @@ class AFortGameMode : public AFortGameModeBase
 	GENERATED_BODY()
 
 public:
+	AFortGameMode(const FObjectInitializer& ObjectInitializer);
+
+	virtual void PreInitializeComponents() override;
+	virtual void HandleStartingNewPlayer_Implementation(APlayerController* NewPlayer) override;
+	virtual bool ShouldSpawnAtStartSpot(AController* Player) override;
+	virtual FString InitNewPlayer(APlayerController* NewPlayerController, const FUniqueNetIdRepl& UniqueId, const FString& Options, const FString& Portal = TEXT("")) override;
+	virtual bool ReadyToStartMatch_Implementation() override;
+	virtual TSubclassOf<AGameSession> GetGameSessionClass() const override;
+
+	virtual bool IsDBNOEnabled() const;
+	virtual bool IsWorldReady() const;
+	virtual int32 GetTheaterSlot() const;
+	FORTNITEGAME_API virtual TSubclassOf<AInfo> GetTimeOfDayManagerClass() const;
+	FORTNITEGAME_API virtual const FGameplayTagContainer& GetGameContextTags() const;
+
 	UFUNCTION(Exec)
 	virtual void DumpReservations() const;
 
@@ -279,6 +296,8 @@ protected:
 
 	UPROPERTY()
 	TArray<TObjectPtr<AFortPlayerControllerGameplay>> ConnectedPlayerControllers;
+
+	double ConstructionTimeSeconds;
 
 private:
 	UPROPERTY(Transient)

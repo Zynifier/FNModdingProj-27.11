@@ -14,10 +14,15 @@ class UFortSpectatorAmbientSettingsTab : public UFortReplayViewSettingsTabBase
 	GENERATED_BODY()
 
 protected:
+	virtual void NativeConstruct() override;
+	virtual void NativeDestruct() override;
+
 	UFUNCTION(BlueprintImplementableEvent)
 	void OnTimeOfDayPauseChanged(bool bPaused);
 
 private:
+	void HandleTimeOfDayPausedChanged(bool bPaused);
+
 	UFUNCTION(BlueprintPure)
 	float GetCurrentTimeOfDay() const;
 
@@ -29,6 +34,8 @@ private:
 
 	UFUNCTION(BlueprintCallable)
 	void SetTimeOfDayPaused(bool bPaused);
+
+	bool bTimeOfDayPaused = false;
 
 	UPROPERTY(BlueprintReadOnly, Export, Category="FortSpectatorAmbientSettingsTab", meta=(AllowPrivateAccess="TRUE", BindWidget, EditInline="true"))
 	TObjectPtr<UWidget> TimeOfDaySlider;

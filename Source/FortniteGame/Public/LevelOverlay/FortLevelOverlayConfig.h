@@ -27,6 +27,9 @@ public:
 	bool bServerOnly;
 
 private:
+	friend class UFortLevelOverlayManager;
+	friend class UFortLevelOverlayConfig;
+
 #if WITH_EDITORONLY_DATA
 	UPROPERTY(EditAnywhere, Category="Overlay", meta=(EditCondition="bSpecifySourceWorld"))
 	TSoftObjectPtr<UWorld> SourceWorld;

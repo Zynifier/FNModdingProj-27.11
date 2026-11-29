@@ -1,7 +1,39 @@
 // Copyright Epic Games, Inc. All Rights Reserved.
 
 #include "Athena/FortGameStateAthena.h"
+#include "Athena/FortGameModeAthena.h"
+#include "Athena/Modifiers/FortAthenaMutator.h"
 #include "Net/UnrealNetwork.h"
+#include "FortPlaylistData.h"
+#include "Athena/FortPlaylistAthenaHelper.h"
+
+UFortPlaylistAthena* AFortGameStateAthena::GetCurrentPlaylist() const
+{
+	if (CurrentPlaylistInfo.OverridePlaylist)
+	{
+		return CurrentPlaylistInfo.OverridePlaylist;
+	}
+
+	return CurrentPlaylistInfo.BasePlaylist;
+}
+
+bool AFortGameStateAthena::GetMutatorTimeOfDayOverride(bool& bOutRandomTimeOfDay, float& OutTimeOfDay, float& OutTimeOfDaySpeed) const
+{
+	bool bOverrideTimeOfDay = false;
+
+	TArray<AFortAthenaMutator*> Mutators;
+	if (const AFortGameModeAthena* FortGameModeAthena = GetWorld()->GetAuthGameMode<AFortGameModeAthena>())
+	{
+		FortGameModeAthena->GetMutators(Mutators, true);
+	}
+
+	for (AFortAthenaMutator* Mutator : Mutators)
+	{
+		Mutator->GetTimeOfDayOverride(bOverrideTimeOfDay, bOutRandomTimeOfDay, OutTimeOfDay, OutTimeOfDaySpeed);
+	}
+
+	return bOverrideTimeOfDay;
+}
 
 bool AFortGameStateAthena::AreSkyTubesEnabled() const
 {
@@ -766,4 +798,10 @@ void AFortGameStateAthena::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>&
 	DOREPLIFETIME(AFortGameStateAthena, MatchesProxyMatchId);
 	DOREPLIFETIME(AFortGameStateAthena, DelayMovementInputReplicated);
 	DOREPLIFETIME(AFortGameStateAthena, bCraftingEnabled);
+}
+
+bool AFortGameStateAthena::IsPlaygroundOrCreativePlaylist() const
+{
+	const UFortPlaylistAthena* Playlist = CurrentPlaylistInfo.OverridePlaylist ? CurrentPlaylistInfo.OverridePlaylist : CurrentPlaylistInfo.BasePlaylist;
+	return Playlist && !UFortPlaylistAthenaHelper::IsGuidedTutorialPlaylist(Playlist) && (UFortPlaylistAthenaHelper::HasCreativeTag(Playlist) || UFortPlaylistAthenaHelper::IsPlaygroundModePlaylist(Playlist) || UFortPlaylistAthenaHelper::IsExperiencePlayOnly(Playlist));
 }

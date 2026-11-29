@@ -393,6 +393,10 @@ public:
 	UFUNCTION(BlueprintCallable, Category="AI", meta=(DeprecatedFunction, DeprecationMessage="AddFortAbilitySet is deprecated. Please use EquipFortAbilitySet instead."))
 	void AddFortAbilitySet(UFortAbilitySet* FortAbilitySet);
 
+	virtual void DelayedSuicide(float MaxDelay);
+
+	virtual void Suicide() override;
+
 	UFUNCTION(BlueprintCallable, BlueprintAuthorityOnly, Category="AI")
 	void AddUnreachablePickup(AFortPickup* Pickup);
 
@@ -1573,6 +1577,8 @@ private:
 
 	UPROPERTY(Transient)
 	TObjectPtr<UFortAccountItem> DefenderItem;
+
+	FTimerHandle DelayedSuicideTimerHandle;
 
 	UPROPERTY(BlueprintReadOnly, Transient, ReplicatedUsing=OnRep_TetheredFollower, Category="FortAIPawn", meta=(AllowPrivateAccess="true"))
 	TObjectPtr<AFortPawn> TetheredFollower;

@@ -119,5 +119,9 @@ public:
 	UFUNCTION(BlueprintCallable)
 	static bool ShouldSpawnCreativeManagers(const UFortPlaylistAthena* Playlist);
 
+	static bool IsVKEditPlaylist(const FName& PlaylistName);
+
+	static bool IsVKPlayPlaylist(const FName& PlaylistName);
+
 };
 

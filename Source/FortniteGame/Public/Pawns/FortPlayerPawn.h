@@ -773,6 +773,7 @@ class AFortPlayerPawn : public AFortPawn, public IFortCarriedObjectHolderInterfa
 	friend class UFortAnimNotifyState_SpawnProp;
 	friend class UFortAnimNotify_CycleCharacterVariants;
 	friend class UFortAnimNotify_SwapActiveCharacterVariant;
+	friend class AFortPlayerControllerSpectating;
 
 public:
 	AFortPlayerPawn* GetSyncedEmotePartner() const;

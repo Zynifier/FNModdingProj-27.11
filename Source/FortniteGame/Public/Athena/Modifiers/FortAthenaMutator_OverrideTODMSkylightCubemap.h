@@ -18,6 +18,9 @@ class AFortAthenaMutator_OverrideTODMSkylightCubemap : public AFortAthenaMutator
 {
 	GENERATED_BODY()
 
+public:
+	virtual EFortMutatorReturnValue GetSkyLightCubemapOverride(bool& bOutOverrideSkyLightCubemap) override;
+
 protected:
 	UPROPERTY(EditDefaultsOnly, BlueprintReadWrite, Category="Override Cubemap")
 	EOverrideCubemapType OverrideCubemapType;

@@ -113,6 +113,8 @@ class AFortThreatVisualsManager : public AActor, public IFortInitializationInter
 	GENERATED_BODY()
 
 public:
+	FORTNITEAI_API static AFortThreatVisualsManager* GetThreatVisualsManager(const UObject* WorldContextObject);
+
 	UFUNCTION(NetMulticast, Reliable)
 	void BeginThreatVisualsPrecursor(AActor* SourceActor, FVector ThreatLocation);
 
@@ -123,7 +125,7 @@ public:
 	AThreatCloud* GetThreatCloud(const FThreatLocationInfo& ThreatLocInfo) const;
 
 	UFUNCTION(BlueprintPure, Category="ThreatVisuals")
-	const TArray<FThreatLocationInfo> GetThreatClouds() const;
+	FORTNITEAI_API const TArray<FThreatLocationInfo> GetThreatClouds() const;
 
 	UFUNCTION(BlueprintImplementableEvent, BlueprintCosmetic, Category="ThreatVisuals")
 	void OnBeginThreatVisualsPrecursor(AActor* SourceActor, const FVector& EndLocation);
@@ -141,7 +143,7 @@ public:
 	void SetMinimumCloudAltitude(float NewMinimumAltitude);
 
 	UFUNCTION(BlueprintPure, Category="ThreatVisuals")
-	bool StormsExist() const;
+	FORTNITEAI_API bool StormsExist() const;
 
 protected:
 	UFUNCTION(BlueprintImplementableEvent)

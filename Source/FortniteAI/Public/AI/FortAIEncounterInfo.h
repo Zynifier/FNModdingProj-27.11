@@ -527,6 +527,8 @@ public:
 	UFUNCTION(BlueprintCallable, Category="Encounter")
 	void SetNukeWavesAtEncounterEnd(bool bNuke);
 
+	void NukeWaves();
+
 	UFUNCTION(BlueprintCallable, BlueprintAuthorityOnly, Category="Encounter")
 	void SetPawnNumberLimit(int32 InPawnNumberLimit);
 

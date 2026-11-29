@@ -269,6 +269,8 @@ public:
 	UFUNCTION()
 	void OnRep_InitialGlobalWind();
 
+	FORTNITEGAME_API void ResetLevelStreamingIfFailedToLoadAndWorldNotInitialized(const FName& PackageName);
+
 	UPROPERTY(Transient, Replicated)
 	int32 FinalNumChosenBuildingFoundations;
 

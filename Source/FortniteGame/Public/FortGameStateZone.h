@@ -258,6 +258,8 @@ class AFortGameStateZone : public AFortGameState_InGame
 {
 	GENERATED_BODY()
 
+	friend class AFortThreatVisualsManager;
+
 public:
 	UFUNCTION(BlueprintCallable, Category="KillFeed", meta=(CPP_Default_ExtraDisplaySeconds="0.000000", CPP_Default_Tag="()"))
 	virtual void AddKillFeedEntry(const FText& KillFeedText, float ExtraDisplaySeconds, const FGameplayTag Tag);

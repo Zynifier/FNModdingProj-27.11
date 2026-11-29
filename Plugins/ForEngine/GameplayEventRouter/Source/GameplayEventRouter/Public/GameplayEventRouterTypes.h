@@ -5,6 +5,7 @@
 #include "CoreMinimal.h"
 #include "GameplayEventRouterTypes.generated.h"
 
+class UGameplayEventRouterComponent;
 class UObject;
 
 UENUM(BlueprintType)
@@ -34,13 +35,15 @@ struct FGameplayEventId
 {
 	GENERATED_BODY()
 
-};
+	FGameplayEventId()
+		: EventName(NAME_None)
+		, Id(-1)
+	{
+	}
 
-USTRUCT(BlueprintType)
-struct FGameplayEventListenerBackwardCompatibleHandle
-{
-	GENERATED_BODY()
+	FName EventName;
 
+	int32 Id;
 };
 
 USTRUCT()
@@ -62,10 +65,43 @@ struct FGameplayEventListenerHandle
 {
 	GENERATED_BODY()
 
+	FGameplayEventListenerHandle()
+		: Handle(-1)
+	{
+	}
+
+	TWeakObjectPtr<UObject> EventType;
+
+	TWeakObjectPtr<UObject> EventContext;
+
 private:
 	UPROPERTY()
 	int32 Handle;
 
+public:
+	TWeakObjectPtr<UGameplayEventRouterComponent> Router;
+
+	friend class UGameplayEventRouterComponent;
+};
+
+USTRUCT(BlueprintType)
+struct FGameplayEventListenerBackwardCompatibleHandle
+{
+	GENERATED_BODY()
+
+	FGameplayEventListenerBackwardCompatibleHandle()
+		: EventOwner(nullptr)
+		, MessageListenerStorage()
+	{
+	}
+
+	FGameplayEventId EventId;
+
+	TWeakObjectPtr<UObject> EventOwner;
+
+	FGameplayEventListenerHandle EventRouterHandle;
+
+	alignas(8) uint8 MessageListenerStorage[0x20];
 };
 
 USTRUCT()
@@ -74,4 +110,3 @@ struct GAMEPLAYEVENTROUTER_API FGameplayEventListenerList
 	GENERATED_BODY()
 
 };
-

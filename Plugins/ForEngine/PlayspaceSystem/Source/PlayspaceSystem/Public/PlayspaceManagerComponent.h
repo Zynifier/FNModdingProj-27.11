@@ -37,6 +37,8 @@ class PLAYSPACESYSTEM_API UPlayspaceManagerComponent : public UGameStateComponen
 {
 	GENERATED_BODY()
 
+	friend class UPlayspaceLibrary;
+
 public:
 	UPlayspaceManagerComponent(const FObjectInitializer& ObjectInitializer = FObjectInitializer::Get());
 

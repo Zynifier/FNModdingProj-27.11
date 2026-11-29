@@ -29,6 +29,8 @@
 #include "UI/FrontEnd/FortMissionGenerator.h"
 #include "FortMission.generated.h"
 
+FORTNITEGAME_API DECLARE_LOG_CATEGORY_EXTERN(LogFortMission, Warning, All);
+
 class AActor;
 class AFortAIPawn;
 class AFortClientAnnouncement_Basic;
@@ -124,6 +126,16 @@ public:
 
 	UFUNCTION(BlueprintCallable, BlueprintAuthorityOnly, Category="Missions")
 	bool AddParticipantAccount(AFortPlayerController* PlayerController);
+
+	bool MarkParticipantDisconnected(AFortPlayerController* PlayerController);
+
+	void HandleMissionEvent(const FFortMissionEvent& InMissionEvent);
+
+	virtual bool IsMissionFinished() const;
+
+	virtual void SetMissionStatus(EFortMissionStatus NewStatus);
+
+	static bool SendMissionEventToObject(UObject* Object, const FFortMissionEvent& MissionEvent);
 
 	UFUNCTION(BlueprintCallable, BlueprintAuthorityOnly, Category="EncounterModifier")
 	void ApplyTieredModifierSet(const TArray<FTieredModifierSetData>& ModifierSetData, int32 Tier, int32 WaveNum, bool bDeferTemporaryModifiers, TArray<FActiveGameplayModifierHandle>& OutAppliedModifiers);
@@ -482,6 +494,10 @@ protected:
 
 	UPROPERTY(Transient, ReplicatedUsing=OnRep_ActiveObjectives)
 	TArray<TObjectPtr<AFortObjectiveBase>> ActiveObjectives;
+
+	AFortObjectiveBase* FindObjectiveByHandle(const FGameplayTagContainer& ObjectiveHandle) const;
+
+	TMap<TWeakObjectPtr<AFortPlayerController>, float> DamageDealtByPlayer;
 
 	UPROPERTY(Transient, Replicated)
 	TArray<FUniqueNetIdRepl> ParticipatingAccounts;

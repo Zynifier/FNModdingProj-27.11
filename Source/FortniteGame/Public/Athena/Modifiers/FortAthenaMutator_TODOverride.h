@@ -124,6 +124,11 @@ class AFortAthenaMutator_TODOverride : public AFortAthenaMutator
 	GENERATED_BODY()
 
 public:
+	AFortAthenaMutator_TODOverride(const FObjectInitializer& ObjectInitializer);
+
+	virtual EFortMutatorReturnValue GetTimeOfDayOverride(bool& bOutOverrideTimeOfDay, bool& bOutRandomTimeOfDay, float& OutTimeOfDay, float& OutTimeOfDaySpeed) override;
+	virtual EFortMutatorReturnValue GetLightingOverrides(TOptional<float>& OutLightIntensity, TOptional<FLinearColor>& OutLightColor, TOptional<float>& OutSkyLightIntensity, TOptional<FLinearColor>& OutSkyLightColor, TOptional<float>& OutFogDensity, TOptional<float>& OutFogStartDistance, TOptional<FLinearColor>& OutFogColor, TOptional<TSubclassOf<AActor>>& OutPostProcessActorClass) override;
+
 	UFUNCTION(BlueprintPure)
 	static float GetFogStartDistance();
 

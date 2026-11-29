@@ -142,6 +142,7 @@ class UInputComponent;
 class UMaterialInstanceDynamic;
 class UMaterialInterface;
 class UMaterialParameterCollection;
+class UMaterialParameterCollectionInstance;
 class UMcpProfileGroup;
 class UMediaPlayer;
 class UMediaSource;
@@ -691,6 +692,9 @@ class AFortPlayerController : public AFGF_PlayerController, public ICosmeticLoad
 	GENERATED_BODY()
 
 	friend class UFortAnimNotifyState_SpawnPickaxe;
+	friend class AFortGameMode;
+	friend class AFortGameModeZone;
+	friend class AFortGameModeAthena;
 
 public:
 	bool AddToEmoteProximityGroup(AFortPlayerPawn* PlayerPawn, FName GroupName);
@@ -698,6 +702,10 @@ public:
 	int32 GetEmoteProximityGroupSize(FName GroupName) const;
 	bool IsInEmoteProximityGroup(FName GroupName) const;
 	void ClearEmoteProximityGroup(FName GroupName);
+
+	void AssignInitialStartSpot(AActor* InStartSpot);
+
+	void UpdatePlayerMaterialParameters(UMaterialParameterCollectionInstance* Instance);
 
 public:
 UDELEGATE()

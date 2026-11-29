@@ -244,6 +244,8 @@ class UFortGameUserSettings : public UGameUserSettings
 	GENERATED_BODY()
 
 public:
+	static UFortGameUserSettings* Get();
+
 	UFUNCTION()
 	int32 GetAntiAliasingMethod() const;
 

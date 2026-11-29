@@ -33,4 +33,5 @@ void AFortUIZone::ToggleTargetInfoSensing()
 
 void AFortUIZone::ToggleTimeOfDayDebugInfo()
 {
+	bShowTimeOfDayDebugInfo = !bShowTimeOfDayDebugInfo;
 }

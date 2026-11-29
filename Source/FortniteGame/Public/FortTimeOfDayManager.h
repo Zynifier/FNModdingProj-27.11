@@ -8,6 +8,7 @@
 #include "Math/Color.h"
 #include "Math/MathFwd.h"
 #include "Misc/DateTime.h"
+#include "UObject/ObjectKey.h"
 #include "AI/FortThreatVisualsManager.h"
 #include "FortInitializationInterface.h"
 #include "FortTimeOfDayManagerInterface.h"
@@ -15,6 +16,8 @@
 #include "FortTimeOfDayManager.generated.h"
 
 class AActor;
+class AGameStateBase;
+class AFortMissionManager;
 class UDirectionalLightComponent;
 class UExponentialHeightFogComponent;
 class UFortDayPhaseChangeParams;
@@ -79,19 +82,19 @@ struct FCloudColorState
 
 public:
 	UPROPERTY(EditDefaultsOnly, Category="DayNightCycle")
-	FLinearColor BottomEmissive;
+	FLinearColor BottomEmissive = FLinearColor::White;
 
 	UPROPERTY(EditDefaultsOnly, Category="DayNightCycle")
-	FLinearColor TopEmissive;
+	FLinearColor TopEmissive = FLinearColor::White;
 
 	UPROPERTY(EditDefaultsOnly, Category="DayNightCycle")
-	FLinearColor BottomLightning;
+	FLinearColor BottomLightning = FLinearColor::White;
 
 	UPROPERTY(EditDefaultsOnly, Category="DayNightCycle")
-	FLinearColor TopLightning;
+	FLinearColor TopLightning = FLinearColor::White;
 
 	UPROPERTY(EditDefaultsOnly, Category="DayNightCycle")
-	FLinearColor InternalColor;
+	FLinearColor InternalColor = FLinearColor::White;
 
 };
 
@@ -101,6 +104,8 @@ struct FDirectionalLightValues
 	GENERATED_BODY()
 
 public:
+	FDirectionalLightValues(EFortDayPhase DayPhase = EFortDayPhase::Day);
+
 	UPROPERTY(EditAnywhere, Category="DayNightCycle", meta=(DisplayName="Directional Light Color"))
 	FColor LightColor;
 
@@ -119,10 +124,10 @@ struct FElementalCharValues
 
 public:
 	UPROPERTY(EditDefaultsOnly, Category="DayNightCycle")
-	FLinearColor FireCharColor;
+	FLinearColor FireCharColor = FLinearColor::White;
 
 	UPROPERTY(EditDefaultsOnly, Category="DayNightCycle")
-	float ElectricalCharEmissive;
+	float ElectricalCharEmissive = 1.0f;
 
 };
 
@@ -132,6 +137,9 @@ struct FExponentialHeightFogValues
 	GENERATED_BODY()
 
 public:
+	FExponentialHeightFogValues();
+	explicit FExponentialHeightFogValues(EFortDayPhase DayPhase);
+
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="DayNightCycle")
 	float FogDensity;
 
@@ -179,6 +187,8 @@ struct FSkyAtmosphereValues
 	GENERATED_BODY()
 
 public:
+	FSkyAtmosphereValues();
+
 	UPROPERTY(EditAnywhere, Category="Atmosphere - Rayleigh", meta=(ClampMin="0.000000", SliderExponent="4.000000", UIMax="2.000000", UIMin="0.000000"))
 	float RayleighScatteringScale;
 
@@ -229,23 +239,30 @@ struct FSkyLightValues
 	GENERATED_BODY()
 
 public:
-	UPROPERTY(EditDefaultsOnly, Category="DayNightCycle")
-	FLinearColor SkyLightColor;
+	FSkyLightValues()
+	{
+#if WITH_EDITORONLY_DATA
+		bAllowCubeMapSetting = false;
+#endif
+	}
 
 	UPROPERTY(EditDefaultsOnly, Category="DayNightCycle")
-	FLinearColor SkyLightOcclusionTint;
+	FLinearColor SkyLightColor = FLinearColor::White;
 
 	UPROPERTY(EditDefaultsOnly, Category="DayNightCycle")
-	float SkyLightMinOcclusion;
+	FLinearColor SkyLightOcclusionTint = FLinearColor(0.0f, 0.0f, 0.0f, 0.0f);
+
+	UPROPERTY(EditDefaultsOnly, Category="DayNightCycle")
+	float SkyLightMinOcclusion = 0.0f;
 
 	UPROPERTY(EditDefaultsOnly, Category="DayNightCycle", meta=(UIMax="4.0", UIMin="0.25"))
-	float VolumetricScatteringIntensity;
+	float VolumetricScatteringIntensity = 1.0f;
 
 	UPROPERTY(EditDefaultsOnly, Category="DayNightCycle", meta=(EditCondition="bAllowCubeMapSetting"))
-	TObjectPtr<UTextureCube> Cubemap;
+	TObjectPtr<UTextureCube> Cubemap = nullptr;
 
 	UPROPERTY(Transient)
-	TObjectPtr<UTextureCube> DestinationCubemap;
+	TObjectPtr<UTextureCube> DestinationCubemap = nullptr;
 
 #if WITH_EDITORONLY_DATA
 	UPROPERTY(VisibleInstanceOnly, Category="SkyLightValues")
@@ -274,6 +291,9 @@ struct FDayPhaseInfo
 	GENERATED_BODY()
 
 public:
+	FDayPhaseInfo();
+	explicit FDayPhaseInfo(EFortDayPhase DayPhase);
+
 	UPROPERTY()
 	FString PhaseStartAnnouncement;
 
@@ -350,6 +370,18 @@ struct FTimeOfDayDirectOverrides
 	GENERATED_BODY()
 
 public:
+	FTimeOfDayDirectOverrides()
+		: bOverrideLightIntensity(false)
+		, bOverrideLightColor(false)
+		, bOverrideSkyLightIntensity(false)
+		, bOverrideSkyLightColor(false)
+		, bOverrideFogDensity(false)
+		, bOverrideFogColor(false)
+		, bOverrideFogStartDistance(false)
+		, bOverrideTODMSkylightCubemap(false)
+	{
+	}
+
 	UPROPERTY()
 	uint8 bOverrideLightIntensity : 1;
 
@@ -375,31 +407,31 @@ public:
 	uint8 bOverrideTODMSkylightCubemap : 1;
 
 	UPROPERTY()
-	float OverriddenLightIntensity;
+	float OverriddenLightIntensity = 0.0f;
 
 	UPROPERTY()
-	FLinearColor OverriddenLightColor;
+	FLinearColor OverriddenLightColor = FLinearColor::Black;
 
 	UPROPERTY()
-	float OverriddenSkyLightIntensity;
+	float OverriddenSkyLightIntensity = 0.0f;
 
 	UPROPERTY()
-	FLinearColor OverriddenSkyLightColor;
+	FLinearColor OverriddenSkyLightColor = FLinearColor::Black;
 
 	UPROPERTY()
-	float OverriddenFogDensity;
+	float OverriddenFogDensity = 0.0f;
 
 	UPROPERTY()
-	float OverriddenFogStartDistance;
+	float OverriddenFogStartDistance = 0.0f;
 
 	UPROPERTY()
-	FLinearColor OverriddenFogColor;
+	FLinearColor OverriddenFogColor = FLinearColor::Black;
 
 	UPROPERTY()
-	TSubclassOf<UObject> OverriddenPostProcessActorClass;
+	TSubclassOf<UObject> OverriddenPostProcessActorClass = nullptr;
 
 	UPROPERTY()
-	int32 ReplicationIndex;
+	int32 ReplicationIndex = 0;
 
 };
 
@@ -408,7 +440,80 @@ class AFortTimeOfDayManager : public AInfo, public IFortInitializationInterface,
 {
 	GENERATED_BODY()
 
+	friend class UFortTimeOfDayWeatherComponent;
+
 public:
+	AFortTimeOfDayManager(const FObjectInitializer& ObjectInitializer = FObjectInitializer::Get());
+
+	virtual void PostInitProperties() override;
+	virtual void PostLoad() override;
+	virtual void BeginDestroy() override;
+#if WITH_EDITOR
+	virtual void PostEditChangeProperty(FPropertyChangedEvent& PropertyChangedEvent) override;
+#endif
+	virtual void PostDuplicate(bool bDuplicateForPIE) override;
+	virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
+	virtual void SetActorHiddenInGame(bool bNewHidden) override;
+	virtual void BeginPlay() override;
+	virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
+#if WITH_EDITOR
+	virtual void PostEditMove(bool bFinished) override;
+	virtual bool IsSelectable() const override;
+#endif
+	virtual void Tick(float DeltaSeconds) override;
+	virtual void PreInitializeComponents() override;
+	virtual void PostInitializeComponents() override;
+	virtual void OnConstruction(const FTransform& Transform) override;
+	virtual void Destroyed() override;
+
+	virtual void MatchStarted() override;
+
+	virtual float GetTimeOfDay() const override;
+	virtual bool SetTimeOfDay(const float InTimeOfDay) override;
+	virtual float GetTimePerCycle() const override;
+	virtual float GetDefaultTimeOfDaySpeed() const override;
+	virtual float GetTimeOfDaySpeed() const override;
+	virtual bool SetTimeOfDaySpeed(const float InTimeOfDaySpeed) override;
+	virtual bool SetTimeOfDaySpeedFactor(const float NewTimeOfDaySpeedFactor, const bool bForceSet = true) override;
+	virtual void SetTimeOfDayManagerVisibility(const bool bVisible) override;
+	virtual bool IsVisible() const override;
+	virtual EFortDayPhase GetCurrentDayPhase() const override;
+	virtual float GetTimePhaseBegins(EFortDayPhase DayPhase) const override;
+	virtual float GetFloatHoursUntilDayPhase(EFortDayPhase DayPhase) const override;
+	virtual float GetTimeAtMiddleOfDayPhase(EFortDayPhase DayPhase) const override;
+	virtual bool AddDayPhaseChangedDelegate(const FDayNightPhaseChangeBlueprintEventSignature& Delegate, const bool bMakeInitialCall) override;
+	virtual bool RemoveDayPhaseChangedDelegate(UObject* EventReceiver) override;
+	virtual FGuid RegisterPhaseHitCallback(FScriptDelegate Callback, EFortDayPhase DayPhase, bool bRecurring, bool bBlockTriggeringThisCycle, EFortDayPhasePrio::Type Prio) override;
+	virtual FGuid RegisterTimeHitCallback(FScriptDelegate Callback, float InTimeOfDay, bool bRecurring, bool bBlockTriggeringThisCycle, EFortDayPhasePrio::Type Prio) override;
+	virtual void SetTimeOfDayHitCallbacks(const TArray<FFortTimeOfDayHitCallback>& Callbacks) override;
+	virtual UFortTimeOfDayWeatherComponent* GetWeatherComponent() const override;
+	virtual void RegisterForWeatherComponentSetEvent(FOnWeatherComponentSetBlueprintEventSignature DelegateSignature) override;
+	virtual void UnregisterForWeatherComponentSetEvent(FOnWeatherComponentSetBlueprintEventSignature DelegateSignature) override;
+	virtual UMaterialParameterCollection* GetMaterialParameterCollection() const override;
+	virtual bool OverridePostProcessMaterial(UMaterialInterface* NewPostProcessMaterial) override;
+	virtual UMaterialInstanceDynamic* GetPostProcessMaterial() const override;
+	virtual void SetPostProcessMaterialEnabled(bool bEnabled) override;
+	virtual bool IsPostProcessMaterialEnabled() const override;
+	virtual void ForceTimeStarted() override;
+	virtual void FastForwardToTime(float FastForwardTimeOfDay, float FastForwardSpeed, float RestoreSpeed = -1.000000f) override;
+	virtual void FastForwardToTime_ByDuration(float FastForwardTimeOfDay, float FastForwardDuration, float RestoreSpeed = -1.000000f) override;
+	virtual void ForceResetTimeOfDaySpeed() override;
+	virtual bool IsLocalTimeOfDayManager() const override;
+	virtual void SetIsLocalTimeOfDayManager(bool bIsLocal) override;
+	virtual void UpdateLighting(float DeltaSeconds) override;
+	virtual UStaticMeshComponent* GetSkyDomeMeshComponent() const override;
+	virtual UDirectionalLightComponent* GetDirectionalLightComponent() const override;
+	virtual UExponentialHeightFogComponent* GetHeightFogComponent() const override;
+#if WITH_EDITOR
+	virtual FTimeOfDayEditorViewSettings GetEditorViewSettings() const override;
+	virtual void SetEditorViewSettings(const FTimeOfDayEditorViewSettings& InSettings) override;
+	virtual void SetEditorWeatherSettings(const FTimeOfDayEditorWeatherSettings& InSettings) override;
+	virtual void SetVisibleInEditor(bool bVisible) override;
+	virtual void UpdateHiddenEditorViews() override;
+#endif
+	virtual bool IsSkipNightEnabled() const override;
+	virtual void SetSkipNight(bool bInSkipNight) override;
+
 	UFUNCTION(BlueprintCallable, Category="DayNightCycle")
 	void AddLightAndFogPhaseSettingOverride(EFortDayPhase DayPhase, TSubclassOf<UFortDayPhaseInfoOverride> DayPhaseInfoOverride, float BlendInLength = 10.000000f);
 
@@ -476,9 +581,6 @@ public:
 	void OnDayPhaseChange();
 
 	UFUNCTION()
-	virtual void OnRep_HeightFogEnabled();
-
-	UFUNCTION()
 	virtual void OnRep_TimeOfDay();
 
 	UFUNCTION()
@@ -486,6 +588,15 @@ public:
 
 	UFUNCTION()
 	virtual void OnRep_TimeOfDaySpeed(const float OldTimeOfDaySpeed);
+
+	UFUNCTION()
+	virtual void OnRep_HeightFogEnabled();
+
+#if WITH_EDITOR
+	virtual void UpdateLightingForEditor();
+#endif
+
+	virtual void UpdateLightingForTimeOfDay(float DeltaSeconds);
 
 	UFUNCTION(BlueprintImplementableEvent, BlueprintCosmetic)
 	void OnStormEnd();
@@ -544,64 +655,87 @@ public:
 	UFUNCTION(BlueprintCallable)
 	void UpdatePostProcessVolumesV2(EFortTODMPostProcess::Type InCurrentTimeOfDayEditing);
 
-	UPROPERTY(BlueprintAssignable)
-	FDominantInhibitorSignature InhibitorFogUpdated;
+	void SetHeightFogEnabled(bool bEnabled);
 
-	UPROPERTY()
-	FDominantInhibitorSignature OnInhibitorRestoreDefaultSettings;
+	void SetInhibitorFogOverrides(const FTimeOfDayDirectOverrides& InhibitorOverrides);
 
-	UPROPERTY()
-	TObjectPtr<UMaterialInstanceDynamic> DefaultSkydomeMaterial;
+	void SetWeatherComponent(UFortTimeOfDayWeatherComponent* InWeatherComponent);
 
-	UPROPERTY()
-	TArray<FInhibitorData> EnabledVolumeInhibitors;
-
-	UPROPERTY()
-	TArray<FInhibitorData> EnabledGlobalInhibitors;
-
-	UPROPERTY()
-	TObjectPtr<AActor> LastEnabledInhibitor;
+#if WITH_EDITOR
+	static float GetTimeAsFloat(const FString& TimeString);
+#endif
 
 protected:
 	UFUNCTION()
 	void OnRep_DirectOverrides();
 
+	void NotifyGameStateOfDayPhaseHandler(bool bClearHandler);
+	void OnGameStateSet(AGameStateBase* GameState);
+	void OnObjectPropertyChanged(UObject* Object, FPropertyChangedEvent& PropertyChangedEvent);
+	void PollStormState();
+	void PositionRainParticleSystem();
+	bool UpdateTimeOfDay(float DeltaSeconds);
+	void UpdateSafeZoneMaterialParameters();
+	void ProcessQueuedDayPhaseChangeDelegates(bool bProcessAll);
+	void UpdateHeightFog(const FExponentialHeightFogValues& Values);
+	void UpdateHeightFogForTimeOfDay(const FExponentialHeightFogValues& Prev, const FExponentialHeightFogValues& Next, float Alpha);
+	void UpdateDirectionalLight(const FDirectionalLightValues& Values, bool bInEditor, float DeltaTime);
+	void UpdateDirectionalLightForTimeOfDay(const FDirectionalLightValues& Prev, const FDirectionalLightValues& Next, float Alpha, float DeltaTime);
+	void UpdateSkyLight(const FSkyLightValues& Values, bool bUpdateCubemap);
+	void UpdateSkyLightForTimeOfDay(const FSkyLightValues& Prev, const FSkyLightValues& Next, float Alpha);
+	void UpdateThreatClouds(const FThreatCloudValues& Values);
+	void UpdateThreatCloudsForTimeOfDay(const FThreatCloudValues& Prev, const FThreatCloudValues& Next, float Alpha);
+	void UpdateElementalCharValues(const FElementalCharValues& Values);
+	void UpdateGlobalMaterialParameters();
+	void PositionTheSunAndMoonModels(float InTimeOfDay);
+	void UpdateSkyMaterialsForTimeOfDay(EFortDayPhase FromPhase, EFortDayPhase ToPhase, float Alpha);
+	const FDayPhaseInfo& GetLightAndFogPhaseSettings(EFortDayPhase DayPhase) const;
+	const FDayPhaseInfo& GetLightAndFogPhaseSettingsIgnoringInhibitors(EFortDayPhase DayPhase) const;
+	void CalculatePhaseBlend(EFortDayPhase& FromPhase, EFortDayPhase& ToPhase, float& BlendPercent) const;
+	float GetDayPhaseBlendWeight(EFortDayPhase Phase) const;
+	float CalculateSunBlend(float InTimeOfDay) const;
+	FQuat CalculateDirectionalLightQuat(float InTimeOfDay) const;
+	bool DirectionalLightNeedsUpdate(const FDirectionalLightValues& Values) const;
+	void ProcessDirectionalLightColor(FDirectionalLightValues& Values);
+	void ApplyDirectionalLightValues(FDirectionalLightValues& Values, bool bInEditor, float DeltaTime, float InTimeOfDay);
+	bool HeightFogNeedsUpdate(const FExponentialHeightFogValues& Values) const;
+	void ApplyAltitudeAdjustments(float Altitude, const TArray<FCameraAltitudeAdjustments>& BaseAdjustments, const TArray<FCameraAltitudeAdjustments>& ActiveAdjustments, float& InOutDensity, float& InOutFalloff, float& InOutZOffset) const;
+	bool AddEnabledInhibitor(const FInhibitorData& InhibitorData, TArray<FInhibitorData>& Inhibitors);
+	bool RemoveEnabledInhibitor(const FInhibitorData& InhibitorData, TArray<FInhibitorData>& Inhibitors);
+	void NotifyInhibitorEnabled(AActor* Inhibitor, bool bEnabled);
+	void EndBlendLightAndFogPhaseSettingOverride(EFortDayPhase DayPhase);
+	void UpdatePhaseLengths();
+	void UpdateLowPriPostProcessComponent(EFortDayPhase DayPhase);
+	void SetupPostProcessMaterial(UMaterialInterface* NewPostProcessMaterial);
+	void SetupComponents();
+	void SetPostProcessVolumesEnabled(bool bEnabled);
+	void HandleDayPhaseChange();
+	void UpdateSkyMaterials();
+	void SpawnOverridePostProcessActor();
+	void EnableLastInhibitor(const TArray<FInhibitorData>& Inhibitors);
+
 #if WITH_EDITORONLY_DATA
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="EditorViewSettings", meta=(EditCondition="!bUseSpecificTimeOfDayEditing"))
 	EFortDayPhase CurrentTimeOfDayEditing;
-#endif
 
-#if WITH_EDITORONLY_DATA
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="EditorViewSettings")
 	float CurrentTimeOfDayEditingInHours;
-#endif
 
-#if WITH_EDITORONLY_DATA
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="EditorViewSettings", meta=(DisplayName="Use Specific Time Of Day In Editor"))
 	bool bUseSpecificTimeOfDayEditing;
-#endif
 
-#if WITH_EDITORONLY_DATA
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="EditorViewSettings", meta=(DisplayName="Specific Time Of Day In Editor", EditCondition="bUseSpecificTimeOfDayEditing"))
 	FString SpecificTimeOfDayEditingString;
-#endif
 
-#if WITH_EDITORONLY_DATA
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="EditorViewSettings", meta=(ClampMax="24", ClampMin="0", DisplayName="Specific Time Of Day In Editor Scrubber", EditCondition="bUseSpecificTimeOfDayEditing", UIMax="24", UIMin="0"))
 	float SpecificTimeOfDayEditing;
-#endif
 
-#if WITH_EDITORONLY_DATA
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="EditorViewSettings", meta=(DisplayName="PIE With Time Frozen"))
 	bool bPIEWithTimeFrozen;
-#endif
 
-#if WITH_EDITORONLY_DATA
 	UPROPERTY()
 	bool bUseOverrideLightAngle;
-#endif
 
-#if WITH_EDITORONLY_DATA
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="EditorViewSettings", meta=(editcondition="bUseOverrideLightAngle"))
 	FRotator OverrideLightAngle;
 #endif
@@ -622,7 +756,7 @@ protected:
 	EFortDayPhase TransitionToPhase;
 
 	UPROPERTY(BlueprintReadOnly, Transient, Category="TimeOfDay")
-	float TransitionBlendPercent;
+	float TransitionBlendPercent = 0.0f;
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Config, Category="DayNightCycle", meta=(ClampMax="10000.0", ClampMin="0", UIMax="10000.0", UIMin="0.0"))
 	float DefaultTimeOfDaySpeed;
@@ -631,16 +765,16 @@ protected:
 	float StartTimeOfDayInGame;
 
 	UPROPERTY(EditDefaultsOnly, Config, Category="DayNightCycle", meta=(UIMax="1.0", UIMin="0.0"))
-	float DaylightRotationRateGain;
+	float DaylightRotationRateGain = 0.5f;
 
 	UPROPERTY(BlueprintReadOnly, ReplicatedUsing=OnRep_TimeOfDaySpeed, Category="TimeOfDay")
 	float TimeOfDaySpeed;
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="PostProcess")
-	TObjectPtr<UMaterialInterface> BasePostProcessMaterial;
+	TObjectPtr<UMaterialInterface> BasePostProcessMaterial = nullptr;
 
 	UPROPERTY(Transient)
-	TObjectPtr<UMaterialInstanceDynamic> PostProcessMaterialMID;
+	TObjectPtr<UMaterialInstanceDynamic> PostProcessMaterialMID = nullptr;
 
 	UPROPERTY(Transient, DuplicateTransient)
 	uint32 bHasClonedPPVs;
@@ -670,25 +804,28 @@ protected:
 	TArray<FCameraAltitudeAdjustments> AltitudeAdjustmentsForSecondFog;
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Config, Category="DayNightCycle")
-	FRotator SunriseDirectionalLightRotation;
+	FRotator SunriseDirectionalLightRotation = FRotator(359.0f, -30.0f, 0.0f);
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Config, Category="DayNightCycle")
-	FRotator SunsetDirectionalLightRotation;
+	FRotator SunsetDirectionalLightRotation = FRotator(180.0f, 28.0f, 0.0f);
 
 	UPROPERTY(BlueprintReadOnly, Transient, Category="TimeOfDay")
-	FQuat DirectionalLightQuat;
+	FQuat DirectionalLightQuat = SunriseDirectionalLightRotation.Quaternion();
+
+	FQuat TargetDirectionalLightQuat;
+	float DirectionalLightRotationUpdateTimeRemaining;
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Config, Category="DayNightCycle")
-	FRotator SunriseSunObjectRotation;
+	FRotator SunriseSunObjectRotation = FRotator(370.0f, -30.0f, 0.0f);
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Config, Category="DayNightCycle")
-	FRotator SunsetSunObjectRotation;
+	FRotator SunsetSunObjectRotation = FRotator(170.0f, 28.0f, 0.0f);
 
 	UPROPERTY(EditAnywhere, Config, Category="DayNightCycle")
-	float SunObjectDivergencePower;
+	float SunObjectDivergencePower = 5.0f;
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Config, Category="DayNightCycle")
-	bool bUseSkyAtmosphereRotationAndDivergence;
+	bool bUseSkyAtmosphereRotationAndDivergence = false;
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Config, Category="DayNightCycle", meta=(editcondition="bUseSkyAtmosphereRotationAndDivergence"))
 	FRotator SunriseSkyAtmosphereRotation;
@@ -697,25 +834,33 @@ protected:
 	FRotator SunsetSkyAtmosphereRotation;
 
 	UPROPERTY(EditAnywhere, Config, Category="DayNightCycle", meta=(editcondition="bUseSkyAtmosphereRotationAndDivergence"))
-	float SkyAtmosphereRotationDivergencePower;
+	float SkyAtmosphereRotationDivergencePower = 5.0f;
 
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Config, Category="TimeOfDay")
 	float DistanceToSunOrMoon;
 
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Config, Category="TimeOfDay")
-	bool bStartInvisible;
+	bool bStartInvisible = false;
 
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Export, Category="DayNightCycle", meta=(AllowPrivateAccess="true", EditInline="true"))
-	TObjectPtr<UDirectionalLightComponent> DirectionalLightComponent;
+	TObjectPtr<UDirectionalLightComponent> DirectionalLightComponent = nullptr;
 
 	UPROPERTY(EditDefaultsOnly, Category="FortTimeOfDayManager")
-	TObjectPtr<UTextureCube> OverrideCubemap;
+	TObjectPtr<UTextureCube> OverrideCubemap = nullptr;
 
+private:
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Export, Category="DayNightCycle", meta=(AllowPrivateAccess="true", EditInline="true"))
+	TObjectPtr<UExponentialHeightFogComponent> ActiveHeightFogComponent = nullptr;
+
+	UPROPERTY()
+	TObjectPtr<UFortDayPhaseChangeParams> DayPhaseChangeEventParams = nullptr;
+
+protected:
 	UPROPERTY(EditAnywhere, Config, Category="DayNightCycle", meta=(ArraySizeEnum="/Script/FortniteGame.EFortDayPhase", DisplayName="Day Phase Settings"))
 	FDayPhaseInfo LightAndFogPhaseSettings[4];
 
 	UPROPERTY(Transient, meta=(ArraySizeEnum="/Script/FortniteGame.EFortDayPhase"))
-	TObjectPtr<UFortDayPhaseInfoOverride> LightAndFogPhaseSettingOverrides[4];
+	TObjectPtr<UFortDayPhaseInfoOverride> LightAndFogPhaseSettingOverrides[4] = {};
 
 	UPROPERTY(Transient)
 	uint8 bBlendingInLightAndFogOverrides : 1;
@@ -732,26 +877,38 @@ protected:
 	UPROPERTY(Transient)
 	float CurrentLightAndFogBlendValue;
 
+public:
+	UPROPERTY(BlueprintAssignable)
+	FDominantInhibitorSignature InhibitorFogUpdated;
+
+	UPROPERTY()
+	FDominantInhibitorSignature OnInhibitorRestoreDefaultSettings;
+
+protected:
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Config, ReplicatedUsing=OnRep_DirectOverrides, Category="DayNightCycle")
 	FTimeOfDayDirectOverrides DirectOverrides;
 
-	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Export, Category="DayNightCycle", meta=(EditInline="true"))
-	TObjectPtr<UPostProcessComponent> MorningPostProcessComponent;
+	float OverrideFogDensity;
+	float OverrideFogStartDistance;
+	FLinearColor OverrideFogColor;
 
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Export, Category="DayNightCycle", meta=(EditInline="true"))
-	TObjectPtr<UPostProcessComponent> DayPostProcessComponent;
+	TObjectPtr<UPostProcessComponent> MorningPostProcessComponent = nullptr;
 
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Export, Category="DayNightCycle", meta=(EditInline="true"))
-	TObjectPtr<UPostProcessComponent> EveningPostProcessComponent;
+	TObjectPtr<UPostProcessComponent> DayPostProcessComponent = nullptr;
 
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Export, Category="DayNightCycle", meta=(EditInline="true"))
-	TObjectPtr<UPostProcessComponent> NightPostProcessComponent;
+	TObjectPtr<UPostProcessComponent> EveningPostProcessComponent = nullptr;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Export, Category="DayNightCycle", meta=(EditInline="true"))
+	TObjectPtr<UPostProcessComponent> NightPostProcessComponent = nullptr;
 
 	UPROPERTY(Transient, DuplicateTransient, Export, meta=(ArraySizeEnum="/Script/FortniteGame.EFortDayPhase", EditInline="true"))
-	TObjectPtr<UPostProcessComponent> DayPhasePostProcessComponent[4];
+	TObjectPtr<UPostProcessComponent> DayPhasePostProcessComponent[4] = {};
 
 	UPROPERTY(Transient, DuplicateTransient, Export, meta=(EditInline="true"))
-	TObjectPtr<UPostProcessComponent> OverridePostProcessComponent;
+	TObjectPtr<UPostProcessComponent> OverridePostProcessComponent = nullptr;
 
 	UPROPERTY(BlueprintReadWrite, Category="DayNightCycle", meta=(DisplayName="Exponential Height Fog"))
 	FExponentialHeightFogValues CurrentTimeOfDayFogValues;
@@ -760,19 +917,19 @@ protected:
 	FLinearColor CurrentTimeOfDayDirectionalLightColor;
 
 	UPROPERTY(EditDefaultsOnly, Category="DayNightCycle")
-	TObjectPtr<UMaterialParameterCollection> MaterialParameterCollection;
+	TObjectPtr<UMaterialParameterCollection> MaterialParameterCollection = nullptr;
 
 	UPROPERTY(Transient)
-	TObjectPtr<UMaterialParameterCollectionInstance> MaterialParameterCollectionInstance;
+	TObjectPtr<UMaterialParameterCollectionInstance> MaterialParameterCollectionInstance = nullptr;
 
 	UPROPERTY(EditDefaultsOnly, Config, Category="DayNightCycle")
 	FVector RainParticleSystemRelativeOffset;
 
 	UPROPERTY(EditDefaultsOnly, Category="DayNightCycle")
-	TObjectPtr<UStaticMesh> SunMesh;
+	TObjectPtr<UStaticMesh> SunMesh = nullptr;
 
 	UPROPERTY(EditDefaultsOnly, Category="DayNightCycle")
-	TObjectPtr<UStaticMesh> MoonMesh;
+	TObjectPtr<UStaticMesh> MoonMesh = nullptr;
 
 	UPROPERTY(EditDefaultsOnly, Category="DayNightCycle")
 	TArray<TObjectPtr<UMaterialInterface>> SunMaterialOverrides;
@@ -787,13 +944,13 @@ protected:
 	float MoonScale;
 
 	UPROPERTY(Transient, DuplicateTransient)
-	TObjectPtr<UMaterialInterface> SkyDomeMaterial;
+	TObjectPtr<UMaterialInterface> SkyDomeMaterial = nullptr;
 
 	UPROPERTY(Transient, DuplicateTransient)
-	TObjectPtr<UMaterialInterface> StarMapMaterial;
+	TObjectPtr<UMaterialInterface> StarMapMaterial = nullptr;
 
 	UPROPERTY(EditDefaultsOnly, Category="DayNightCycle")
-	TObjectPtr<UTexture2D> CloudMaskTexture;
+	TObjectPtr<UTexture2D> CloudMaskTexture = nullptr;
 
 	UPROPERTY(EditDefaultsOnly, Config, Category="StormBlendValues")
 	bool bUseStormValues;
@@ -802,7 +959,7 @@ protected:
 	FLinearColor StormLightColor;
 
 	UPROPERTY(EditDefaultsOnly, Category="StormBlendValues")
-	TObjectPtr<UMaterialInstance> StormMaterialInst;
+	TObjectPtr<UMaterialInstance> StormMaterialInst = nullptr;
 
 	UPROPERTY(EditDefaultsOnly, Config, Category="StormBlendValues")
 	FExponentialHeightFogValues StormFogValues;
@@ -810,62 +967,93 @@ protected:
 	UPROPERTY(Transient, BlueprintAssignable)
 	FDayNightPhaseChangeSignature OnDayPhaseChangeEvent;
 
-#if WITH_EDITORONLY_DATA
-	UPROPERTY(Transient, Export, meta=(EditInline="true"))
-	TObjectPtr<UFortTimeOfDayWeatherComponent> OriginalWeatherComponent;
-#endif
-
-	UPROPERTY(EditDefaultsOnly, Config, Category="Weather")
-	bool DisableGlobalWeatherEvents;
-
-	UPROPERTY(Transient, ReplicatedUsing=OnRep_WeatherComponent, Export, meta=(EditInline="true"))
-	TObjectPtr<UFortTimeOfDayWeatherComponent> WeatherComponent;
+	TMap<FObjectKey, FDayNightPhaseChangeSignature> DayPhaseChangeDelegates;
 
 private:
-	UFUNCTION()
-	void OnRep_ServerTODIsVisible();
-
-	UFUNCTION()
-	void OnRep_WeatherComponent();
-
-	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Export, Category="DayNightCycle", meta=(AllowPrivateAccess="true", EditInline="true"))
-	TObjectPtr<UExponentialHeightFogComponent> ActiveHeightFogComponent;
-
-	UPROPERTY()
-	TObjectPtr<UFortDayPhaseChangeParams> DayPhaseChangeEventParams;
-
 	UPROPERTY(Transient)
 	TArray<FDayNightPhaseChangeSignature> DelegatesQueuedForProcessingDayPhaseChange;
 
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Export, Category="DayNightCycle", meta=(AllowPrivateAccess="true", EditInline="true"))
-	TObjectPtr<USkyLightComponent> SkyLightComp;
+	TObjectPtr<USkyLightComponent> SkyLightComp = nullptr;
 
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Export, Category="DayNightCycle", meta=(AllowPrivateAccess="true", EditInline="true"))
-	TObjectPtr<UParticleSystemComponent> RainParticleSystemComp;
+	TObjectPtr<UParticleSystemComponent> RainParticleSystemComp = nullptr;
 
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Export, Category="DayNightCycle", meta=(AllowPrivateAccess="true", EditInline="true"))
-	TObjectPtr<UStaticMeshComponent> SunOrMoonMeshComp;
+	TObjectPtr<UStaticMeshComponent> SunOrMoonMeshComp = nullptr;
 
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Export, Category="DayNightCycle", meta=(AllowPrivateAccess="true", EditInline="true"))
-	TObjectPtr<UStaticMeshComponent> SkyDomeMeshComp;
+	TObjectPtr<UStaticMeshComponent> SkyDomeMeshComp = nullptr;
 
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Export, Category="DayNightCycle", meta=(AllowPrivateAccess="true", EditInline="true"))
-	TObjectPtr<UStaticMeshComponent> StarMapMeshComp;
+	TObjectPtr<UStaticMeshComponent> StarMapMeshComp = nullptr;
 
 	UPROPERTY(Transient)
-	TObjectPtr<UMaterialInstanceDynamic> ActiveSkyBoxMat;
+	TObjectPtr<UMaterialInstanceDynamic> ActiveSkyBoxMat = nullptr;
 
 	UPROPERTY(Transient)
-	TObjectPtr<UMaterialInstanceDynamic> StarMapMID;
+	TObjectPtr<UMaterialInstanceDynamic> StarMapMID = nullptr;
 
 	UPROPERTY(Transient)
 	float StormStrength;
 
+	float DirectionalLightColorMultiplier;
+	float FogDirectionalInscatteringMultiplier;
+	bool bStormEffectsActive;
+	bool bDebugForceStormEffects;
+
+public:
+	UPROPERTY()
+	TObjectPtr<UMaterialInstanceDynamic> DefaultSkydomeMaterial = nullptr;
+
+protected:
+#if WITH_EDITORONLY_DATA
+	UPROPERTY(Transient, Export, meta=(EditInline="true"))
+	TObjectPtr<UFortTimeOfDayWeatherComponent> OriginalWeatherComponent = nullptr;
+#endif
+
+	float SafeZoneGamePhaseTimeRemaining;
+	float FastForwardTargetTimeOfDay = -1.0f;
+	float FastForwardRestoreSpeedFactor = 1.0f;
+	bool bFastForwardCanReachTarget = true;
+
+public:
+	UPROPERTY()
+	TArray<FInhibitorData> EnabledVolumeInhibitors;
+
+	UPROPERTY()
+	TArray<FInhibitorData> EnabledGlobalInhibitors;
+
+	UPROPERTY()
+	TObjectPtr<AActor> LastEnabledInhibitor = nullptr;
+
+protected:
+	TArray<FFortTimeOfDayHitCallback> TimeOfDayHitCallbacks;
+	bool bPostProcessMaterialEnabled;
+
+private:
 	UPROPERTY(ReplicatedUsing=OnRep_ServerTODIsVisible)
-	bool bServerTODIsVisible;
+	bool bServerTODIsVisible = true;
+
+	UFUNCTION()
+	void OnRep_ServerTODIsVisible();
+
+protected:
+	bool bIsLocalTimeOfDayManager;
+	bool bIsPlayingReplay;
+	bool bReceivedReplayTimeOfDay;
+
+	UPROPERTY(EditDefaultsOnly, Config, Category="Weather")
+	bool DisableGlobalWeatherEvents = false;
+
+	UPROPERTY(Transient, ReplicatedUsing=OnRep_WeatherComponent, Export, meta=(EditInline="true"))
+	TObjectPtr<UFortTimeOfDayWeatherComponent> WeatherComponent = nullptr;
+
+private:
+	UFUNCTION()
+	virtual void OnRep_WeatherComponent();
 
 	UPROPERTY(BlueprintAssignable, Category="Events", meta=(AllowPrivateAccess="TRUE"))
 	FOnWeatherComponentSetSignature OnWeatherComponentSet;
 
 };
-

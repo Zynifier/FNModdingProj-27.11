@@ -1,6 +1,10 @@
 // Copyright Epic Games, Inc. All Rights Reserved.
 
 #include "Player/FortCheatManager.h"
+#include "Components/FortTimeOfDayWeatherComponent.h"
+#include "FortKismetLibrary.h"
+#include "FortTimeOfDayManagerInterface.h"
+#include "Player/FortPlayerController.h"
 
 void UFortCheatManager::AcceptEULA()
 {
@@ -2022,6 +2026,25 @@ void UFortCheatManager::StartMinigame()
 
 void UFortCheatManager::StartWeatherEvent(int32 WeatherEventIndex, float Duration)
 {
+	APlayerController* PlayerController = GetOuterAPlayerController();
+	if (PlayerController->GetNetMode() != NM_Client)
+	{
+		if (GetWorld())
+		{
+			TScriptInterface<IFortTimeOfDayManagerInterface> TimeOfDayManager = UFortKismetLibrary::GetContextualTimeOfDayManager(this);
+			if (TimeOfDayManager)
+			{
+				if (UFortTimeOfDayWeatherComponent* WeatherComponent = TimeOfDayManager->GetWeatherComponent())
+				{
+					WeatherComponent->ForceStartWeatherEvent(WeatherEventIndex, Duration);
+				}
+			}
+		}
+	}
+	else
+	{
+		CastChecked<AFortPlayerController>(PlayerController)->ServerCheat(FString::Printf(TEXT("StartWeatherEvent %d %f"), WeatherEventIndex, Duration));
+	}
 }
 
 void UFortCheatManager::Stats_ClearCohortLeaderboardCache()

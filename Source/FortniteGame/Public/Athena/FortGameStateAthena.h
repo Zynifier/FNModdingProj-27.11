@@ -503,6 +503,10 @@ class AFortGameStateAthena : public AFortGameStateZone, public IGameplayMutatorO
 {
 	GENERATED_BODY()
 
+	friend class AFortPlayerStateAthena;
+	friend class AFortTimeOfDayManager;
+	friend class AFortVolumeManager;
+
 public:
 UDELEGATE()
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FOnCurrentPlaylistLoaded, FName, PlaylistName, const FGameplayTagContainer&, PlaylistContextTags);
@@ -543,6 +547,10 @@ public:
 
 	UFUNCTION(BlueprintPure, Category="Aircraft")
 	UAthenaBattleBusItemDefinition* GetBattleBusForPlayer(AFortPlayerControllerAthena* PC) const;
+
+	UFortPlaylistAthena* GetCurrentPlaylist() const;
+
+	bool GetMutatorTimeOfDayOverride(bool& bOutRandomTimeOfDay, float& OutTimeOfDay, float& OutTimeOfDaySpeed) const;
 
 	UFUNCTION(BlueprintPure, Category="Playlist")
 	FName GetCurrentPlaylistName() const;
@@ -708,6 +716,8 @@ public:
 
 	UFUNCTION(BlueprintPure)
 	bool IsPapayaPlaylist() const;
+
+	bool IsPlaygroundOrCreativePlaylist() const;
 
 	UFUNCTION(BlueprintPure, Category="Creative")
 	bool IsPlayerClearPersistanceIslandDataAllowed(const APawn* SwitchingPawn) const;

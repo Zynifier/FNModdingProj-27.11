@@ -110,7 +110,16 @@ class ABuildingTimeOfDayLights : public ABuildingAutoNav
 {
 	GENERATED_BODY()
 
+public:
+	FORTNITEGAME_API virtual void OnConstruction(const FTransform& Transform) override;
+
+#if WITH_EDITOR
+	FORTNITEGAME_API virtual void MoveDataToSparseClassData(bool bCopyFromSparseClassData) override;
+#endif
+
 protected:
+	FORTNITEGAME_API virtual void BeginPlay() override;
+
 	UFUNCTION(BlueprintCallable, Category="Building|TimeOfDayLights")
 	FORTNITEGAME_API void AnimateLightParameters(const TArray<FTimeOfDayControlledLightData>& LightData, const FNativeDayPhaseFloats& LightIntensityByTimeOfDay, const float DayPhaseTransitionLength);
 

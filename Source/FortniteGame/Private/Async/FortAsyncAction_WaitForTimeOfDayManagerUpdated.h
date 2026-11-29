@@ -9,7 +9,10 @@
 #include "FortAsyncAction_WaitForTimeOfDayManagerUpdated.generated.h"
 
 class AActor;
+class AFortGameStateBase;
+class AFortWorldSettings;
 class UFortAsyncAction_WaitForTimeOfDayManagerUpdated;
+class UFortVolumeTimeOfDayComponent;
 class UObject;
 enum class EFortWaitForTimeOfDayManagerUpdatedBehavior : uint8;
 
@@ -33,6 +36,10 @@ class UFortAsyncAction_WaitForTimeOfDayManagerUpdated : public UBlueprintAsyncAc
 	GENERATED_BODY()
 
 public:
+	virtual void Activate() override;
+	virtual void RegisterWithGameInstance(const UObject* WorldContextObject) override;
+	virtual void SetReadyToDestroy() override;
+
 	UFUNCTION(BlueprintCallable)
 	void EndTask();
 
@@ -43,8 +50,25 @@ private:
 	UFUNCTION()
 	void HandleOwningActorDeath(AActor* Actor, EEndPlayReason::Type EndPlayReason);
 
+	void HandleTimeOfDayManagerUpdated(TScriptInterface<IFortTimeOfDayManagerInterface> TimeOfDayManager);
+
 	UPROPERTY(BlueprintAssignable, meta=(AllowPrivateAccess="true"))
 	FOnTimeOfDayManagerUpdated OnUpdated;
 
-};
+	TWeakObjectPtr<UFortVolumeTimeOfDayComponent> VolumeTimeOfDayComponent;
 
+	TWeakObjectPtr<AFortGameStateBase> GameStateBase;
+
+	TWeakObjectPtr<AFortWorldSettings> WorldSettings;
+
+	TWeakObjectPtr<UObject> OwningContextObject;
+
+	EFortWaitForTimeOfDayManagerUpdatedBehavior Behavior;
+
+	FDelegateHandle TimeOfDayManagerUpdatedHandle;
+
+	uint8 VolumeTestCount = 0;
+
+	FTimerHandle DelayedUpdateTimerHandle;
+
+};

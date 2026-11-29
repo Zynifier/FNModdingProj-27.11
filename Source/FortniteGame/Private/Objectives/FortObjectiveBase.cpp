@@ -2,6 +2,9 @@
 
 #include "Objectives/FortObjectiveBase.h"
 #include "Net/UnrealNetwork.h"
+#include "Engine/World.h"
+#include "Missions/FortMission.h"
+#include "Missions/FortMissionManager.h"
 
 void AFortObjectiveBase::AttemptMissionSave(const FString& OptionalSaveName)
 {
@@ -113,4 +116,27 @@ void AFortObjectiveBase::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& O
 	DOREPLIFETIME(AFortObjectiveBase, bIsProgressBarHidden);
 	DOREPLIFETIME(AFortObjectiveBase, ObjectiveAudiblity);
 	DOREPLIFETIME(AFortObjectiveBase, ObjectiveStatus);
+}
+
+void AFortObjectiveBase::HandleMissionEvent(const FFortMissionEvent& MissionEvent)
+{
+	if (GetLocalRole() == ROLE_Authority)
+	{
+		if (AFortMissionManager::GetFortMissionManager(GetWorld()) != nullptr)
+		{
+			static const FName MissionForceSuccessEventName(TEXT("MissionForceSuccess"));
+			static const FName MissionForceFailureEventName(TEXT("MissionForceFailure"));
+
+			if (MissionEvent.EventType == MissionForceSuccessEventName)
+			{
+				StopObjective(static_cast<EFortObjectiveStatus>(2), FString(TEXT("Cheat Mission Success")), nullptr);
+			}
+			if (MissionEvent.EventType == MissionForceFailureEventName)
+			{
+				StopObjective(static_cast<EFortObjectiveStatus>(3), FString(TEXT("Cheat Mission Failure")), nullptr);
+			}
+		}
+
+		AFortMission::SendMissionEventToObject(this, MissionEvent);
+	}
 }

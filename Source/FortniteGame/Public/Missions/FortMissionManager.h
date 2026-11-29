@@ -19,12 +19,16 @@ class UFortMissionEventDelegateHolder;
 class UFortMissionInfoIndicator;
 class UGameplayEffect;
 class UObject;
+class UWorld;
+struct FFortMissionEvent;
 
 UDELEGATE()
 DECLARE_DYNAMIC_MULTICAST_DELEGATE(FOnMissionsUpdated);
 
 UDELEGATE()
 DECLARE_DYNAMIC_MULTICAST_DELEGATE(FOnShowSecondaryMissionHeadersChanged);
+
+DECLARE_MULTICAST_DELEGATE_OneParam(FOnFortMissionEventExecuted, const FFortMissionEvent&);
 
 USTRUCT()
 struct FFortMissionEventReceiverByGameplayTagQuery
@@ -78,6 +82,16 @@ public:
 	UFUNCTION()
 	virtual void OnRep_CurrentUIFocusedMission();
 
+	virtual void ExecuteMissionEvent(const FFortMissionEvent& MissionEvent);
+
+	virtual void UpdateMissionParticipants(const FFortMissionEvent& MissionEvent);
+
+	void DispatchToReceivers(const FFortMissionEvent& MissionEvent, TArray<TWeakObjectPtr<UObject>>& Receivers) const;
+
+	static AFortMissionManager* GetFortMissionManager(const UWorld* World);
+
+	void GetMissionEventReceivers(TArray<TWeakObjectPtr<UObject>>& OutReceivers, const FGuid& ReceiversMissionGuid) const;
+
 	UFUNCTION(BlueprintPure, Category="HUD")
 	bool ShouldShowSecondaryMissionHeaders() const;
 
@@ -92,6 +106,8 @@ public:
 
 	UPROPERTY(Transient)
 	bool bDisplaySecondaryMissionHeaders;
+
+	FOnFortMissionEventExecuted OnMissionEventExecuted;
 
 protected:
 	UFUNCTION()
@@ -120,6 +136,8 @@ protected:
 
 	UPROPERTY(Transient)
 	TArray<FFortMissionEventReceiverByGameplayTagQuery> HarvestedMissionReceivers;
+
+	TMap<FGuid, TArray<TWeakObjectPtr<UObject>>> MissionEventReceivers;
 
 	UPROPERTY(ReplicatedUsing=OnRep_MissionUIActors)
 	TArray<FFortMissionUIActorHandle> MissionUIActors;

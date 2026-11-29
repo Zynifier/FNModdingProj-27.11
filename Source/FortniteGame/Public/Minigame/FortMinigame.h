@@ -24,6 +24,7 @@
 
 class AActor;
 class AController;
+class IFortSpatialGameplayInterface;
 class AFortMinigame;
 class AFortPawn;
 class AFortPlayerController;
@@ -776,6 +777,8 @@ public:
 
 	UFUNCTION(BlueprintCallable, Category="Minigame")
 	void GetScoreboardStateTimes(TArray<float>& OutStateTimes);
+
+	IFortSpatialGameplayInterface* GetSpatialGameplayInterface();
 
 	UFUNCTION(BlueprintPure, Category="Minigame")
 	bool GetSpawnLocationByTag(FVector& OutLocation, FRotator& OutRotation, AFortPlayerStateAthena* PlayerState, const FGameplayTag& SpawnTag, bool bUseVolumeOnFail = true) const;

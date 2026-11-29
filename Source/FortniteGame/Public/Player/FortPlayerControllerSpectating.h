@@ -372,6 +372,10 @@ public:
 	UFUNCTION(BlueprintPure)
 	virtual AFortPlayerState* GetFollowedPlayer() const;
 
+	AActor* GetFollowedPlayerViewTarget(const bool bPawnOnly) const;
+
+	bool IsUsingDroneCamera() const;
+
 	UFUNCTION(BlueprintCallable, BlueprintPure=false)
 	void HandleNewNotificationRequest(const FText& NotificationText, const FNotificationUISettings& NotificationSettings) const;
 

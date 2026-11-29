@@ -2,6 +2,9 @@
 
 #include "Building/FortVolumeManager.h"
 #include "Net/UnrealNetwork.h"
+#include "Engine/World.h"
+#include "Engine/Engine.h"
+#include "Athena/FortGameStateAthena.h"
 
 bool AFortVolumeManager::ActorsAreInSameVolume(const AActor* Left, const AActor* Right) const
 {
@@ -174,4 +177,32 @@ void AFortVolumeManager::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& O
 	Super::GetLifetimeReplicatedProps(OutLifetimeProps);
 	DOREPLIFETIME(AFortVolumeManager, VolumeActivePlayers);
 	DOREPLIFETIME(AFortVolumeManager, bInSpawningStartup);
+}
+
+AFortVolumeManager* AFortVolumeManager::GetVolumeManagerForWorldContext(const UObject* WorldContextObject)
+{
+	if (WorldContextObject == nullptr)
+	{
+		return nullptr;
+	}
+
+	UWorld* World = GEngine->GetWorldFromContextObject(WorldContextObject, EGetWorldErrorMode::LogAndReturnNull);
+	if (World == nullptr)
+	{
+		return nullptr;
+	}
+
+	AFortGameStateAthena* GameState = World->GetGameState<AFortGameStateAthena>();
+	if (GameState == nullptr)
+	{
+		return nullptr;
+	}
+
+	AFortVolumeManager* VolumeManager = GameState->VolumeManager;
+	if (!IsValid(VolumeManager))
+	{
+		return nullptr;
+	}
+
+	return VolumeManager;
 }

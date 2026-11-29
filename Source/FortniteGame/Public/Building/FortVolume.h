@@ -14,6 +14,7 @@
 #include "FortDataRegistry/FortDataRegistryResolverScopeInterface.h"
 #include "FortHUDMessageData.h"
 #include "GameplayVolume.h"
+#include "UObject/ObjectKey.h"
 #include "FortVolume.generated.h"
 
 class AActor;
@@ -23,6 +24,7 @@ class AFortAthenaCreativePortal;
 class AFortMinigame;
 class AFortMissionStormShield;
 class AFortPlayerController;
+class AFortPlayerState;
 class AFortPlayerPawn;
 class AFortPlayerPawnAthena;
 class AFortVolume;
@@ -121,6 +123,78 @@ public:
 	UFUNCTION(BlueprintPure, Category="Volume")
 	AFortMinigame* GetMinigame() const;
 
+	static AFortVolume* GetVolumeFromSpatialGameplayInterface(IFortSpatialGameplayInterface* SpatialGameplayInterface);
+
+	virtual void SetCurrentPlayset(UFortPlaysetItemDefinition* NewPlayset) override;
+
+	virtual FVector GetSpatialGameplayAreaExtent() const override;
+
+	virtual bool IsPlayerInSpatialGameplayArea(const APlayerState* PlayerState) override;
+
+	virtual TArray<APlayerState*> GetPlayerStatesInSpatialGameplayArea() const override;
+
+	virtual bool IsActorRegisteredInSpatialGameplayArea(const AActor* Actor) const override;
+
+	virtual bool IsBoundsInSpatialGameplayArea(const FBoxSphereBounds& Bounds) override;
+
+	virtual bool IsActorInSpatialGameplayArea(const AActor* Actor) override;
+
+	virtual bool IsActorInSpatialGameplayArea(const AActor* Actor, const FBoxSphereBounds& Bounds, const bool bFlag) override;
+
+	virtual bool IsLocationInSpatialGameplayArea(const FVector& Location) const override;
+
+	virtual bool OverlapsSpatialGameplayArea(const FVector& Location, const FCollisionShape& Shape) override;
+
+	virtual bool OverlapsSpatialGameplayArea(const UPrimitiveComponent* Component) override;
+
+	virtual bool OverlapsSpatialGameplayArea(const AActor* Actor) override;
+
+	virtual bool ShouldIgnoreTransientObjectLimits() const override;
+
+	virtual bool IsSavingAllowed() const override;
+
+	virtual void SetSavingAllowed(const bool bAllowSaving) override;
+
+	virtual void AddActorAtLocation(AActor* Actor, const FVector& Location) override;
+
+	virtual bool GetActorsWithinVolume(TArray<AActor*>& OutActors) const override;
+
+	virtual void QuerySpatialGameplayData(TFunction<void()> Callback) override;
+
+	virtual bool HasSpawnPermission(const TObjectPtr<UObject>& Object) override;
+
+	virtual bool IsPickupAllowed(const AActor* Actor) override;
+
+	virtual bool FindPlayerStartTransform(const AController* Controller, FVector& OutLocation, FRotator& OutRotation, bool* bOutFound) override;
+
+	virtual void SetSpatialLoadingStateIfAuthority(ESpatialLoadingState NewState) override;
+
+	virtual ESpatialLoadingState GetSpatialLoadingState() const override;
+
+	virtual void ClearSpatialGameplayArea(TSharedPtr<FSpatialGameplayClearContext> Context) override;
+
+	virtual void ReleaseFrozenPlayers() override;
+
+	virtual void SetSpatialLoadingState(ESpatialLoadingState NewState) override;
+
+	virtual bool GetSpatialGameplayFlag() const override;
+
+	virtual void SetSpatialGameplayFlag(const bool bFlag) override;
+
+	virtual ULevel* GetSpatialGameplayLevel() const override;
+
+	virtual void GetSpatialGameplayProjectId(FString& OutProjectId) const override;
+
+	virtual FString GetSpatialGameplayInterfaceName() const override;
+
+	virtual FName GetSpatialGameplayInterfaceFName() const override;
+
+	virtual const AActor* GetSpatialGameplayActor() const override;
+
+	virtual AActor* GetSpatialGameplayActor() override;
+
+	virtual bool IsSpatialGameplayReady() const override;
+
 	UFUNCTION(BlueprintPure, Category="Volume")
 	int32 GetNumPlayersInVolume() const;
 
@@ -192,6 +266,30 @@ protected:
 	EVolumeShape BoundsShape;
 
 private:
+	FBoxSphereBounds GetBounds() const;
+
+	FBox GetBoundsBox() const;
+
+	bool Contains(const FBoxSphereBounds& Bounds, bool bPadding = true);
+
+	bool Contains(const AActor* Actor, bool bFlag = true);
+
+	virtual bool IsActorWithinVolumeBounds(AActor* Actor);
+
+	TSet<FObjectKey> ActorsInVolume;
+
+	TArray<TWeakObjectPtr<AFortPlayerState>> FrozenPlayerStates;
+
+	TMulticastDelegate<void(UFortPlaysetItemDefinition*)> OnCurrentPlaysetChanged;
+
+	FOnActorEnterAtLocation OnActorEnterAtLocation;
+
+	bool bPlaysetStateInitialized = true;
+
+	uint8 bUnknownFlag690Bit0 : 1;
+
+	uint8 bSpatialGameplayFlag : 1;
+
 	UFUNCTION()
 	void AddOrRemovePawnAfterVehicleChange(AFortPlayerPawn* FortPawn, AActor* NewVehicle, AActor* OldVehicle);
 

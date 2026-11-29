@@ -1,6 +1,7 @@
 // Copyright Epic Games, Inc. All Rights Reserved.
 
 #include "Missions/MissionTypes.h"
+#include "FortTimeOfDayManager.h"
 
 void UFortAthenaCreativeSupplyDropOpenedParams::BreakParams(AFortPawn*& OutPawn, AFortAthenaCreativeSupplyDrop*& OutAthenaCreativeSupplyDrop) const
 {
@@ -76,10 +77,15 @@ void UFortCreativeRaceCheckpointActivatedParams::SetParams(APlayerState* InPlaye
 
 void UFortDayPhaseChangeParams::BreakParams(AFortTimeOfDayManager*& _LightingAndFogManager, EFortDayPhase& _NewDayPhase)
 {
+	_LightingAndFogManager = LightingAndFogManager;
+	_NewDayPhase = NewDayPhase;
 }
 
 void UFortDayPhaseChangeParams::SetParams(AFortTimeOfDayManager* _LightingAndFogManager, EFortDayPhase _NewDayPhase, UFortDayPhaseChangeParams*& ThisParam)
 {
+	LightingAndFogManager = _LightingAndFogManager;
+	NewDayPhase = _NewDayPhase;
+	ThisParam = this;
 }
 
 void UFortEnemyKilledParams::BreakParams(AFortPawn*& _KilledPawn, AFortPlayerController*& _KilledBy)

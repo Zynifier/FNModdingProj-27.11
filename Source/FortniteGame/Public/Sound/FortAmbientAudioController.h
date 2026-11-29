@@ -18,6 +18,10 @@ class UFortAmbientAudioController : public UActorComponent
 	GENERATED_BODY()
 
 public:
+	UFortAmbientAudioController(const FObjectInitializer& ObjectInitializer = FObjectInitializer::Get());
+
+	virtual void BeginPlay() override;
+
 	UFUNCTION(BlueprintPure, meta=(DisplayName="GetAmbientAudioController", WorldContext="WorldContextObject"))
 	static UFortAmbientAudioController* GetAmbientAudioControllerFromContext(UObject* WorldContextObject);
 
@@ -33,6 +37,14 @@ public:
 private:
 	UFUNCTION()
 	void OnDayPhaseChanged(EFortDayPhase CurrentDayPhase, EFortDayPhase PreviousDayPhase, bool bAtCreation);
+
+	EFortDayPhase CachedDayPhase;
+
+	FGameplayTag DayPhaseTag;
+
+	bool bRegisteringForDayPhaseChange;
+
+	int32 InitializeCount;
 
 };
 

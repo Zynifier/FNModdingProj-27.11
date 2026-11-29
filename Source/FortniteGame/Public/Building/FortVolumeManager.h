@@ -117,6 +117,8 @@ public:
 	UFUNCTION(BlueprintPure, Category="VolumeManager")
 	AFortVolume* GetVolumeForPlayerState(const APlayerState* PlayerState) const;
 
+	static AFortVolumeManager* GetVolumeManagerForWorldContext(const UObject* WorldContextObject);
+
 	UFUNCTION(BlueprintCallable, Category="Volume", meta=(ExpandEnumAsExecs="OutIsValid", WorldContext="WorldContextObject"))
 	static void GetVolumeManager(const UObject* WorldContextObject, AFortVolumeManager*& OutVolumeManager, EVolumeValidityResult& OutIsValid);
 

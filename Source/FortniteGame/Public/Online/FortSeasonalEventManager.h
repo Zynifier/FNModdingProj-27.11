@@ -191,6 +191,10 @@ class UFortSeasonalEventManager : public UObject
 	GENERATED_BODY()
 
 public:
+	uint8 Pad_30[0x60];
+	FSimpleMulticastDelegate OnCalendarUpdated;
+	uint8 Pad_A0[0x20];
+
 	UFUNCTION(BlueprintPure)
 	int32 GetBRXPBonusPoints() const;
 
@@ -199,6 +203,9 @@ public:
 
 	UPROPERTY(BlueprintAssignable, Category="Quests")
 	FOnActiveEventFlagsChanged OnActiveEventFlagsChanged;
+
+	uint8 Pad_D0[0xB8];
+	bool bWaitingForCalendarData;
 
 };
 

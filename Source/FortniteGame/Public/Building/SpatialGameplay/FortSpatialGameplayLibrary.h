@@ -7,6 +7,7 @@
 #include "FortSpatialGameplayLibrary.generated.h"
 
 class AActor;
+class APlayerState;
 class IFortSpatialGameplayInterface;
 class UActorComponent;
 
@@ -21,6 +22,12 @@ public:
 
 	UFUNCTION(BlueprintPure, Category="SpatialGameplay")
 	static FName GetSpatialGameplayInterfaceFNameForActor(const AActor* Actor);
+
+	static IFortSpatialGameplayInterface* GetSpatialGameplayInterfaceForPlayerState(const APlayerState* PlayerState);
+
+	static IFortSpatialGameplayInterface* GetSpatialGameplayInterfaceForActorWithComponent(AActor* Actor, const TSubclassOf<UActorComponent>& ComponentClass);
+
+	static UActorComponent* GetComponentFromSpatialGameplayInterface(IFortSpatialGameplayInterface* SpatialGameplayInterface, const TSubclassOf<UActorComponent>& ComponentClass);
 
 };
 
