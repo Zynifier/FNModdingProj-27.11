@@ -97,6 +97,8 @@ class UAthenaDanceItemDefinition : public UFortMontageItemDefinitionBase
 	GENERATED_BODY()
 
 public:
+	UAthenaDanceItemDefinition();
+
 	UFUNCTION(BlueprintPure, Category="Emote")
 	FText GetChatTriggerCommandName() const;
 

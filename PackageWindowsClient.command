@@ -6,7 +6,7 @@
 # ---- settings -------------------------------------------------------------------------------
 VM_NAME="Windows 11"
 WIN_ENGINE='C:\UE\Engine'                          # Windows installed-build engine, stored on the VM disk (not the Mac share)
-CLIENT_CONFIG="Development"                          # Development | Shipping | DebugGame | Test
+CLIENT_CONFIG="Shipping"                             # The compact C:\UE engine only has Shipping for game targets
 # ---------------------------------------------------------------------------------------------
 
 set -u
@@ -33,14 +33,14 @@ LOG="$PROJECT_DIR/Saved/Logs/PackageWindowsClient.log"
 WIN_CMD_MAC="$PROJECT_DIR/Saved/PackageWindowsClient.cmd"
 WIN_CMD="$(to_win "$WIN_CMD_MAC")"
 
-# Windows-side script. The engine's bundled dotnet is x64-only, so on an ARM64 VM we point
-# the engine's dotnet lookup at it directly (it runs under emulation).
+# Windows-side script. Use the engine's native win-arm64 dotnet, so UBT picks the ARM64-hosted MSVC
+# cross-compiler (Hostarm64\x64): much faster than running everything under x64 emulation, same x64 output.
 cat > "$WIN_CMD_MAC" <<EOF
 @echo off
 rem Parallels can reshuffle drive letters after a crash; make sure Z: is the Mac home folder.
 net use | findstr /i /c:"Z:" | findstr /i /c:"\\\\Mac\\Home" >nul || ( net use Z: /delete /y >nul 2>&1 & net use Z: \\\\Mac\\Home /persistent:no >nul 2>&1 )
 set UE_DOTNET_VERSION=6.0.302
-set UE_DOTNET_DIR=$WIN_ENGINE\\Binaries\\ThirdParty\\DotNet\\6.0.302\\windows
+set UE_DOTNET_DIR=$WIN_ENGINE\\Binaries\\ThirdParty\\DotNet\\6.0.302\\win-arm64
 set PATH=%UE_DOTNET_DIR%;%PATH%
 set DOTNET_ROOT=%UE_DOTNET_DIR%
 set DOTNET_MULTILEVEL_LOOKUP=0
