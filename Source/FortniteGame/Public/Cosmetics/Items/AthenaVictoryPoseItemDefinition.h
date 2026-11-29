@@ -11,5 +11,8 @@ class UAthenaVictoryPoseItemDefinition : public UFortMontageItemDefinitionBase
 {
 	GENERATED_BODY()
 
+public:
+	UAthenaVictoryPoseItemDefinition(const FObjectInitializer& ObjectInitializer = FObjectInitializer::Get());
+
 };
 

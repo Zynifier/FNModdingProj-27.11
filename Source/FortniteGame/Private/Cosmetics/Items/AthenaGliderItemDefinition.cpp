@@ -1,6 +1,13 @@
 // Copyright Epic Games, Inc. All Rights Reserved.
 
 #include "Cosmetics/Items/AthenaGliderItemDefinition.h"
+#include "Items/FortItemTypeEnum.h"
+
+UAthenaGliderItemDefinition::UAthenaGliderItemDefinition(const FObjectInitializer& ObjectInitializer)
+	: Super(ObjectInitializer)
+{
+	ItemType = EFortItemType::AthenaGlider;
+}
 
 #if WITH_EDITOR
 void UAthenaGliderItemDefinition::CopyTransformFromGliderActor()

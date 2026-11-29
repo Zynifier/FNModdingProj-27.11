@@ -1,6 +1,13 @@
 // Copyright Epic Games, Inc. All Rights Reserved.
 
 #include "Cosmetics/Items/AthenaCharmItemDefinition.h"
+#include "Items/FortItemTypeEnum.h"
+
+UAthenaCharmItemDefinition::UAthenaCharmItemDefinition(const FObjectInitializer& ObjectInitializer)
+	: Super(ObjectInitializer)
+{
+	ItemType = EFortItemType::AthenaCharmCosmetic;
+}
 
 TSubclassOf<AFortPlayerCharm> UAthenaCharmItemDefinition::GetCharmPrefabClass() const
 {

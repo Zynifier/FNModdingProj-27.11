@@ -17,6 +17,8 @@ class UAthenaPickaxeItemDefinition : public UAthenaCosmeticItemDefinition, publi
 	GENERATED_BODY()
 
 public:
+	UAthenaPickaxeItemDefinition(const FObjectInitializer& ObjectInitializer = FObjectInitializer::Get());
+
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="AthenaPickaxeItemDefinition")
 	TObjectPtr<UFortWeaponMeleeItemDefinition> WeaponDefinition;
 

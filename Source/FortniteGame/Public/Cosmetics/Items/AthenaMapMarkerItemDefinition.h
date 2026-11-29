@@ -14,6 +14,8 @@ class UAthenaMapMarkerItemDefinition : public UAthenaCosmeticItemDefinition
 	GENERATED_BODY()
 
 public:
+	UAthenaMapMarkerItemDefinition(const FObjectInitializer& ObjectInitializer = FObjectInitializer::Get());
+
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Visual")
 	TSoftClassPtr<AFortMapMarkerTopperActor> TopperActorClass;
 

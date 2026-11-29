@@ -24,6 +24,8 @@ class UAthenaVehicleCosmeticItemDefinition : public UAthenaCosmeticItemDefinitio
 	GENERATED_BODY()
 
 public:
+	UAthenaVehicleCosmeticItemDefinition(const FObjectInitializer& ObjectInitializer = FObjectInitializer::Get());
+
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="AthenaVehicleCosmeticItemDefinition")
 	EFortVehicleDecoType DecoType;
 

@@ -15,6 +15,8 @@ class UAthenaBattleBusItemDefinition : public UAthenaCosmeticItemDefinition
 	GENERATED_BODY()
 
 public:
+	UAthenaBattleBusItemDefinition(const FObjectInitializer& ObjectInitializer = FObjectInitializer::Get());
+
 	UFUNCTION(BlueprintPure, Category="Athena")
 	TSoftClassPtr<ABattleBusCosmeticInstanceBase> GetBusPrefabClass() const;
 

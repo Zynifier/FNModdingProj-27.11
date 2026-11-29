@@ -30,6 +30,8 @@ class UFortHomebaseBannerIconItemDefinition : public UAthenaCosmeticItemDefiniti
 	GENERATED_BODY()
 
 public:
+	UFortHomebaseBannerIconItemDefinition(const FObjectInitializer& ObjectInitializer = FObjectInitializer::Get());
+
 	UPROPERTY(EditDefaultsOnly, Category="FortHomebaseBannerIconItemDefinition", meta=(RowType="/Script/FortniteGame.HomebaseBannerCategoryData"))
 	FDataTableRowHandle Category;
 

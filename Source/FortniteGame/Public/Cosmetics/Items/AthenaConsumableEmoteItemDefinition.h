@@ -11,5 +11,8 @@ class UAthenaConsumableEmoteItemDefinition : public UFortMontageItemDefinitionBa
 {
 	GENERATED_BODY()
 
+public:
+	UAthenaConsumableEmoteItemDefinition(const FObjectInitializer& ObjectInitializer = FObjectInitializer::Get());
+
 };
 

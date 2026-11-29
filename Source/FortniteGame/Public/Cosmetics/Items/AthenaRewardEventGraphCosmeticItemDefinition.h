@@ -11,5 +11,8 @@ class UAthenaRewardEventGraphCosmeticItemDefinition : public UAthenaCosmeticItem
 {
 	GENERATED_BODY()
 
+public:
+	UAthenaRewardEventGraphCosmeticItemDefinition(const FObjectInitializer& ObjectInitializer = FObjectInitializer::Get());
+
 };
 

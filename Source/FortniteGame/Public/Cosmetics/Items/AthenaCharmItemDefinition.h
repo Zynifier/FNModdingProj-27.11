@@ -32,6 +32,8 @@ class UAthenaCharmItemDefinition : public UAthenaCosmeticItemDefinition
 	GENERATED_BODY()
 
 public:
+	UAthenaCharmItemDefinition(const FObjectInitializer& ObjectInitializer = FObjectInitializer::Get());
+
 	UFUNCTION(BlueprintPure, Category="Visual")
 	TSubclassOf<AFortPlayerCharm> GetCharmPrefabClass() const;
 

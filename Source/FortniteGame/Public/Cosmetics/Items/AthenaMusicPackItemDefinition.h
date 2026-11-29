@@ -15,6 +15,8 @@ class UAthenaMusicPackItemDefinition : public UAthenaCosmeticItemDefinition
 	GENERATED_BODY()
 
 public:
+	UAthenaMusicPackItemDefinition(const FObjectInitializer& ObjectInitializer = FObjectInitializer::Get());
+
 	UFUNCTION(BlueprintPure, Category="Item")
 	TSoftObjectPtr<UTexture2D> GetCoverArt() const;
 

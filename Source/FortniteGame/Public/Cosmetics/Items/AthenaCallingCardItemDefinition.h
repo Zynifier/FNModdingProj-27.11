@@ -11,5 +11,8 @@ class UAthenaCallingCardItemDefinition : public UAthenaCosmeticItemDefinition
 {
 	GENERATED_BODY()
 
+public:
+	UAthenaCallingCardItemDefinition(const FObjectInitializer& ObjectInitializer = FObjectInitializer::Get());
+
 };
 

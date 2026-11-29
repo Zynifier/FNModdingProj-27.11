@@ -11,5 +11,8 @@ class UAthenaHatItemDefinition : public UAthenaCharacterPartItemDefinition
 {
 	GENERATED_BODY()
 
+public:
+	UAthenaHatItemDefinition(const FObjectInitializer& ObjectInitializer = FObjectInitializer::Get());
+
 };
 

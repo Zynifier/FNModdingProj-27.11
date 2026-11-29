@@ -45,6 +45,8 @@ class UAthenaSkyDiveContrailItemDefinition : public UAthenaCosmeticItemDefinitio
 	GENERATED_BODY()
 
 public:
+	UAthenaSkyDiveContrailItemDefinition(const FObjectInitializer& ObjectInitializer = FObjectInitializer::Get());
+
 	UFUNCTION(BlueprintPure, Category="Visual")
 	UFXSystemAsset* GetContrailEffect(bool bInFrontend = false) const;
 

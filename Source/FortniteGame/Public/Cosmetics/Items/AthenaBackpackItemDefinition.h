@@ -11,5 +11,8 @@ class UAthenaBackpackItemDefinition : public UAthenaCharacterPartItemDefinition
 {
 	GENERATED_BODY()
 
+public:
+	UAthenaBackpackItemDefinition(const FObjectInitializer& ObjectInitializer = FObjectInitializer::Get());
+
 };
 

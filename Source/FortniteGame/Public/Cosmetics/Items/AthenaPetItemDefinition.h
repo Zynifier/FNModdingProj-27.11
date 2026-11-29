@@ -46,6 +46,8 @@ class UAthenaPetItemDefinition : public UAthenaCosmeticItemDefinition
 	GENERATED_BODY()
 
 public:
+	UAthenaPetItemDefinition(const FObjectInitializer& ObjectInitializer = FObjectInitializer::Get());
+
 	UFUNCTION(BlueprintPure, Category="Visual")
 	TSubclassOf<AFortPlayerPet> GetPetPrefabClass() const;
 

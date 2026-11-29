@@ -18,6 +18,8 @@ class UAthenaLoadingScreenItemDefinition : public UAthenaCosmeticItemDefinition
 	GENERATED_BODY()
 
 public:
+	UAthenaLoadingScreenItemDefinition(const FObjectInitializer& ObjectInitializer = FObjectInitializer::Get());
+
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Visual", meta=(DisplayName="Background Preview Image"))
 	TSoftObjectPtr<UTexture2D> BackgroundImage;
 

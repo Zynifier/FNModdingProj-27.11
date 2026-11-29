@@ -51,6 +51,9 @@ class UAthenaItemWrapDefinition : public UAthenaCosmeticItemDefinition
 {
 	GENERATED_BODY()
 
+public:
+	UAthenaItemWrapDefinition(const FObjectInitializer& ObjectInitializer = FObjectInitializer::Get());
+
 protected:
 	UPROPERTY(EditAnywhere, Category="ItemWrap", meta=(AssetBundles="CosmeticClient"))
 	TSoftClassPtr<ACustomItemWrapModifier> ItemWrapModifierBlueprint;

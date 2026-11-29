@@ -12,6 +12,8 @@ class FORTNITEGAME_API UFortEmoteItemDefinition : public UFortMontageItemDefinit
 	GENERATED_BODY()
 
 public:
+	UFortEmoteItemDefinition(const FObjectInitializer& ObjectInitializer = FObjectInitializer::Get());
+
 	UFUNCTION(BlueprintPure, Category="EmoteItemDefinition")
 	FText GetCommandName() const;
 

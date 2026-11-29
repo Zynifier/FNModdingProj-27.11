@@ -161,6 +161,8 @@ class UAthenaGliderItemDefinition : public UAthenaCosmeticItemDefinition
 	friend class AFortPlayerPawn;
 
 public:
+	UAthenaGliderItemDefinition(const FObjectInitializer& ObjectInitializer = FObjectInitializer::Get());
+
 #if WITH_EDITOR
 	UFUNCTION(Category="Glider Mesh Transform", meta=(CallInEditor="true"))
 	void CopyTransformFromGliderActor();
