@@ -283,7 +283,7 @@ public:
 	void PlayImpactFXPreview(const FHitResult& HitResult, EPhysicalSurface SurfaceType);
 
 public:
-	virtual UAnimInstance* GetWeaponAnimInstance() const;
+	FORTNITEGAME_API virtual UAnimInstance* GetWeaponAnimInstance() const;
 
 public:
 UDELEGATE()
