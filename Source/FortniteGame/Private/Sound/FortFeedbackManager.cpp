@@ -14,7 +14,7 @@
 
 DEFINE_LOG_CATEGORY_STATIC(LogFortFeedback, Log, All);
 
-static const TCHAR* const CanonicalFeedbackEventNames[] =
+static const TCHAR* const FeedbackManagerCanonicalEventNames[] =
 {
 	TEXT("FortUnderAttack"),
 	TEXT("Nightfall"),
@@ -106,7 +106,7 @@ AFortFeedbackManager::AFortFeedbackManager()
 {
 	bReplicates = true;
 	bAlwaysRelevant = true;
-	RemoteRole = ROLE_SimulatedProxy;
+	SetRemoteRoleForBackwardsCompat(ROLE_SimulatedProxy);
 	bUsesStWFeedbackEvents = true;
 }
 
@@ -121,7 +121,7 @@ void AFortFeedbackManager::RebuildFeedbackEvents()
 	TArray<FFortFeedbackEventData> PreviousEvents = MoveTemp(FeedbackEvents);
 	FeedbackEvents.Reset();
 
-	for (const TCHAR* EventNameString : CanonicalFeedbackEventNames)
+	for (const TCHAR* EventNameString : FeedbackManagerCanonicalEventNames)
 	{
 		const FName EventName(EventNameString);
 		FFortFeedbackEventData EventData;
@@ -193,7 +193,7 @@ void AFortFeedbackManager::BeginPlay()
 			FActorSpawnParameters SpawnParameters;
 			SpawnParameters.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
 			SpawnParameters.bNoFail = true;
-			Announcer = GetWorld()->SpawnActor<AFortPawn_FeedbackAnnouncer>(AnnouncerPawnClass, nullptr, nullptr, SpawnParameters);
+			Announcer = GetWorld()->SpawnActor<AFortPawn_FeedbackAnnouncer>(AnnouncerPawnClass, SpawnParameters);
 		}
 	}
 }
@@ -256,7 +256,7 @@ void AFortFeedbackManager::MapEvents()
 		return;
 	}
 
-	for (const TCHAR* EventNameString : CanonicalFeedbackEventNames)
+	for (const TCHAR* EventNameString : FeedbackManagerCanonicalEventNames)
 	{
 		const FName EventName(EventNameString);
 		const int32 EventIndex = FeedbackEvents.IndexOfByPredicate([EventName](const FFortFeedbackEventData& Data)

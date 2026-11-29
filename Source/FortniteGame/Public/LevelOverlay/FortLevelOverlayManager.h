@@ -73,6 +73,10 @@ public:
 
 	FORTNITEGAME_API void UnregisterHLODActor(AFortHLODSMActor* HLODActor);
 
+#if WITH_EDITOR
+	static bool IsGameFeatureRequiredByEditorPlaylist(const UGameFeatureData* GameFeatureData);
+#endif
+
 private:
 	bool RemoveOverlay(const FFortSourceWorldAndOverlayWorld& Overlay, FFortPendingOverlayUnload& PendingUnload);
 
@@ -87,10 +91,6 @@ private:
 	static FSoftObjectPath GetSourceWorldPath(const FFortSourceWorldAndOverlayWorld& Overlay);
 
 	static AFortWorldManager* GetWorldManager(const UObject* WorldContextObject);
-
-#if WITH_EDITOR
-	static bool IsGameFeatureRequiredByEditorPlaylist(const UGameFeatureData* GameFeatureData);
-#endif
 
 	friend class UFortOverlayLevelStreaming;
 

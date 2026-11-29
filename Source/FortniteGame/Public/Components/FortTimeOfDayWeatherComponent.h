@@ -27,7 +27,7 @@ class UMaterialInstanceDynamic;
 class UMaterialParameterCollectionInstance;
 class UPostProcessComponent;
 struct FCameraAltitudeAdjustments;
-struct FDebugDisplayInfo;
+class FDebugDisplayInfo;
 struct FDirectionalLightValues;
 struct FExponentialHeightFogValues;
 struct FSkyAtmosphereValues;

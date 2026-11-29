@@ -170,6 +170,8 @@ class AFortSafeZoneIndicator : public AActor
 {
 	GENERATED_BODY()
 
+	friend class UFortGameStateComponent_BattleRoyaleGamePhaseLogic;
+
 public:
 	UFUNCTION(BlueprintPure, BlueprintAuthorityOnly, Category="SafeZone")
 	bool ConstructMapDefaultPhase(const int32 PhaseToConstruct, FFortSafeZonePhaseInfo& OutConstructedPhase) const;

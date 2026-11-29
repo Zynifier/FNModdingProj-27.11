@@ -19,8 +19,6 @@ class FORTNITEGAME_API IFortSpawnableByPlacementSystemInterface
 	GENERATED_BODY()
 
 public:
-	virtual ~IFortSpawnableByPlacementSystemInterface() {}
-
 	virtual void UnknownVirtual_2() {}
 
 	virtual void UnknownVirtual_3() {}

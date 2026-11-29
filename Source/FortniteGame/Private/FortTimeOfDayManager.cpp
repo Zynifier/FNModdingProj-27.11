@@ -9,7 +9,7 @@
 #include "Components/FortTimeOfDayWeatherComponent.h"
 #include "Engine/Engine.h"
 #include "Engine/World.h"
-#include "Engine/WorldSettings.h"
+#include "GameFramework/WorldSettings.h"
 #include "Engine/DataDrivenCVars.h"
 #include "Components/GameFrameworkComponentManager.h"
 #include "GameFramework/Character.h"

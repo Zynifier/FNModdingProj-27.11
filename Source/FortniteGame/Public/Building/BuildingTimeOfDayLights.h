@@ -114,7 +114,7 @@ public:
 	FORTNITEGAME_API virtual void OnConstruction(const FTransform& Transform) override;
 
 #if WITH_EDITOR
-	FORTNITEGAME_API virtual void MoveDataToSparseClassData(bool bCopyFromSparseClassData) override;
+	FORTNITEGAME_API void MoveDataToSparseClassData(bool bCopyFromSparseClassData);
 #endif
 
 protected:

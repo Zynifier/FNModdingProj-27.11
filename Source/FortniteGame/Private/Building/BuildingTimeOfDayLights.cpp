@@ -93,7 +93,7 @@ void ABuildingTimeOfDayLights::AnimateMidValuesForLightsFourLayer(const FNativeD
 				UMaterial* BaseMaterial = MID->GetBaseMaterial();
 				MeshComponent->SetMaterial(MaterialIndex, MID);
 
-				if (GetBuildingTimeOfDayLightsActorClassData(EGetSparseClassDataMethod::ArchetypeIfNull)->FourLayerMaterial == BaseMaterial)
+				if (static_cast<const FBuildingTimeOfDayLightsActorClassData*>(GetClass()->GetSparseClassData(EGetSparseClassDataMethod::ArchetypeIfNull))->FourLayerMaterial == BaseMaterial)
 				{
 					HandleBaseSimpleFourLayerMaterials(DayPhaseTransitionLength, StartValue, EndValue);
 				}
@@ -315,9 +315,7 @@ void ABuildingTimeOfDayLights::InitializeLightValuesAndStoreMaterials(TArray<FLi
 #if WITH_EDITOR
 void ABuildingTimeOfDayLights::MoveDataToSparseClassData(bool bCopyFromSparseClassData)
 {
-	Super::MoveDataToSparseClassData(bCopyFromSparseClassData);
-
-	if (FBuildingTimeOfDayLightsActorClassData* SparseClassData = GetBuildingTimeOfDayLightsActorClassData(EGetSparseClassDataMethod::CreateIfNull))
+	if (FBuildingTimeOfDayLightsActorClassData* SparseClassData = static_cast<FBuildingTimeOfDayLightsActorClassData*>(GetClass()->GetOrCreateSparseClassData()))
 	{
 		TMap<FString, FFortSparseClassDataVersionEntry>& ClassToProcessedVersionMap = SparseClassData->VersionData.ClassToProcessedVersionMap;
 
@@ -449,7 +447,7 @@ void ABuildingTimeOfDayLights::SetMidValuesForLights(const FNativeDayPhaseFloats
 				UMaterial* BaseMaterial = MID->GetBaseMaterial();
 				MeshComponent->SetMaterial(MaterialIndex, MID);
 
-				if (GetBuildingTimeOfDayLightsActorClassData(EGetSparseClassDataMethod::ArchetypeIfNull)->FourLayerMaterial != BaseMaterial)
+				if (static_cast<const FBuildingTimeOfDayLightsActorClassData*>(GetClass()->GetSparseClassData(EGetSparseClassDataMethod::ArchetypeIfNull))->FourLayerMaterial != BaseMaterial)
 				{
 					static const FName EmissiveMultiplierName(TEXT("Emissive Multiplier"));
 					static const FName LightConeOpacityName(TEXT("Light Cone Opacity"));

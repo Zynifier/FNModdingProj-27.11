@@ -1558,10 +1558,6 @@
 			"Enabled": true
 		},
 		{
-			"Name": "ProxyTable",
-			"Enabled": true
-		},
-		{
 			"Name": "TemplateSequence",
 			"Enabled": true
 		},

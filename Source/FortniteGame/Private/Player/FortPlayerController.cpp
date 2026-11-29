@@ -1803,7 +1803,7 @@ void AFortPlayerController::UpdatePlayerMaterialParameters(UMaterialParameterCol
 	FVector PlayerPosition = FVector::ZeroVector;
 	FVector PlayerCapsuleBottomPosition = FVector::ZeroVector;
 	FVector PlayerDirection = FVector::ForwardVector;
-	ACharacter* PlayerCharacter = Character;
+	ACharacter* PlayerCharacter = GetCharacter();
 	if (PlayerCharacter == nullptr)
 	{
 		PlayerCharacter = Cast<ACharacter>(GetViewTarget());

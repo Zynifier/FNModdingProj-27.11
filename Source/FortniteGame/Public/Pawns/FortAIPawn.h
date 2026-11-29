@@ -389,6 +389,8 @@ class AFortAIPawn : public AFortPawn, public IFortSpawnableByPlacementSystemInte
 {
 	GENERATED_BODY()
 
+	friend class AFortAIDirector;
+
 public:
 	UFUNCTION(BlueprintCallable, Category="AI", meta=(DeprecatedFunction, DeprecationMessage="AddFortAbilitySet is deprecated. Please use EquipFortAbilitySet instead."))
 	void AddFortAbilitySet(UFortAbilitySet* FortAbilitySet);

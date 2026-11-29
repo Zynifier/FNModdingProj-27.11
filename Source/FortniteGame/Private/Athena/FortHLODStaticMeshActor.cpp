@@ -45,7 +45,7 @@ void AFortHLODSMActor::SetHLODVisibility(bool bVisible)
 {
 	if (RootComponent)
 	{
-		RootComponent->SetVisibility(bVisible, USceneComponent::EVisibilityPropagation::Propagate);
+		RootComponent->SetVisibility(bVisible, true);
 	}
 
 	MarkComponentsRenderStateDirty();
@@ -83,7 +83,7 @@ void AFortHLODSMActor::PostLoad()
 
 	if (!HLODStaticMesh.ToSoftObjectPath().GetLongPackageFName().IsNone())
 	{
-		FTSTicker::GetCoreTicker().AddTicker(FTSTicker::FDelegate::CreateUObject(this, &AFortHLODSMActor::LoadHLODStaticMesh));
+		FTSTicker::GetCoreTicker().AddTicker(FTickerDelegate::CreateUObject(this, &AFortHLODSMActor::LoadHLODStaticMesh));
 	}
 }
 

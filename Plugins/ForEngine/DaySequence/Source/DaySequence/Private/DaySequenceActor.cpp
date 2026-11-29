@@ -6,6 +6,10 @@
 #include "DaySequencePlayer.h"
 #include "DaySequenceTrack.h"
 #include "Engine/World.h"
+#include "Engine/ActorChannel.h"
+#include "Engine/Texture2D.h"
+#include "Components/BillboardComponent.h"
+#include "UObject/ConstructorHelpers.h"
 #if WITH_EDITOR
 #include "LevelSequenceActor.h"
 #include "PropertyHandle.h"
@@ -79,7 +83,7 @@ ADaySequenceActor::ADaySequenceActor(const FObjectInitializer& ObjectInitializer
 	{
 		struct FConstructorStatics
 		{
-			FConstructorHelpers::FObjectFinderOptional<UTexture2D> SpriteTexture;
+			ConstructorHelpers::FObjectFinderOptional<UTexture2D> SpriteTexture;
 			FConstructorStatics()
 				: SpriteTexture(TEXT("/Engine/EditorResources/S_LevelSequence"))
 			{
@@ -277,7 +281,7 @@ void ADaySequenceActor::EndPlay(const EEndPlayReason::Type EndPlayReason)
 		SequencePlayer->OnPlay.RemoveAll(this);
 		SequencePlayer->OnPlayReverse.RemoveAll(this);
 		SequencePlayer->OnStop.RemoveAll(this);
-		SequencePlayer->BeginTearDown();
+		SequencePlayer->TearDown();
 	}
 
 	Super::EndPlay(EndPlayReason);
@@ -369,7 +373,6 @@ void ADaySequenceActor::ReinitializePlayer()
 		Settings.TickInterval.bAllowRounding = true;
 		Settings.PlayRate = 1.0f;
 		Settings.bRandomStartTime = false;
-		Settings.bRestoreState = false;
 		Settings.bDisableMovementInput = false;
 		Settings.bDisableLookAtInput = false;
 		Settings.bHidePlayer = false;
@@ -760,9 +763,7 @@ UDaySequenceTrack* ADaySequenceActor::InitializeDaySequence(const FName& Sequenc
 	{
 		MovieScene->MarkAsChanged();
 #if WITH_EDITORONLY_DATA
-		TArray<FString> MuteNodes = MovieScene->GetMuteNodes();
-		MuteNodes.AddUnique(Track->GetName());
-		MovieScene->SetMuteNodes(MuteNodes);
+		MovieScene->GetMuteNodes().AddUnique(Track->GetName());
 #endif
 		Track->MarkAsChanged();
 		Track->SetEvalDisabled(true);
@@ -821,7 +822,7 @@ void ADaySequenceActor::MuteSequence(FName SequenceKey, bool bState)
 		MovieScene->MarkAsChanged();
 
 #if WITH_EDITORONLY_DATA
-		TArray<FString> MuteNodes = MovieScene->GetMuteNodes();
+		TArray<FString>& MuteNodes = MovieScene->GetMuteNodes();
 		if (bState)
 		{
 			MuteNodes.AddUnique(Track->GetName());
@@ -830,7 +831,6 @@ void ADaySequenceActor::MuteSequence(FName SequenceKey, bool bState)
 		{
 			MuteNodes.Remove(Track->GetName());
 		}
-		MovieScene->SetMuteNodes(MuteNodes);
 #endif
 
 		UE_LOG(LogDaySequence, Display, TEXT("MuteSequence (%s) = %d"), *SequenceKey.ToString(), bState);

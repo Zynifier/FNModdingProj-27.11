@@ -45,7 +45,7 @@ bool UFortLevelOverlayConfig::RemoveOverlaysForUncookedMaps(TArray<FString>& Out
 			if (!SourceWorldPath.GetLongPackageFName().IsNone())
 			{
 				const EPrimaryAssetCookRule CookRule = AssetManager.GetPackageCookRule(FName(*SourceWorldPath.GetLongPackageName()));
-				if (CookRule < EPrimaryAssetCookRule::ProductionCook)
+				if (static_cast<uint8>(CookRule) < 3)
 				{
 					OutRemovedOverlays.Add(Overlay.OverlayWorld.ToString());
 					OverlayList.RemoveAt(OverlayIndex);

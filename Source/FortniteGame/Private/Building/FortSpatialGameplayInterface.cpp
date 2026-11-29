@@ -127,8 +127,7 @@ bool IFortSpatialGameplayInterface::OverlapsSpatialGameplayArea(const FVector& L
 		return false;
 	}
 
-	const FVector3f ShapeExtent = Shape.GetExtent();
-	const FVector Extent(ShapeExtent.X, ShapeExtent.Y, ShapeExtent.Z);
+	const FVector Extent = Shape.GetExtent();
 	const FBoxSphereBounds& AreaBounds = OverlapComponent->Bounds;
 	if (AreaBounds.Origin.X - AreaBounds.BoxExtent.X <= Location.X + Extent.X
 		&& Location.X - Extent.X <= AreaBounds.Origin.X + AreaBounds.BoxExtent.X

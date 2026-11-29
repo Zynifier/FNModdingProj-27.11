@@ -47,7 +47,7 @@ static FAutoConsoleVariableRef CVarLevelStreamingPriority(
 
 static void ExecuteDelegateNextTick(const FSimpleDelegate& Callback)
 {
-	FTSTicker::GetCoreTicker().AddTicker(FTSTicker::FDelegate::CreateLambda([Callback](float DeltaTime)
+	FTSTicker::GetCoreTicker().AddTicker(FTickerDelegate::CreateLambda([Callback](float DeltaTime)
 	{
 		Callback.ExecuteIfBound();
 		return false;
@@ -138,7 +138,7 @@ static bool IsRegisteredGameFeatureAllowed(UWorld* InWorld, const UFortGameFeatu
 		UGameFeaturesSubsystem::Get().GetPluginURLByName(PluginName, AllowedPluginURL);
 	}
 
-	return UGameFeaturesSubsystem::GetPolicy<UGameFeaturesProjectPolicies>().IsPluginAllowed(AllowedPluginURL);
+	return UGameFeaturesSubsystem::Get().GetPolicy<UGameFeaturesProjectPolicies>().IsPluginAllowed(AllowedPluginURL);
 }
 #endif
 

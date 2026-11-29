@@ -51,6 +51,8 @@ class ASpecialEventPhase : public AInfo
 {
 	GENERATED_BODY()
 
+	friend class AFortAthenaMutator_SpecialEventTODM;
+
 public:
 	UFUNCTION(BlueprintCallable, BlueprintAuthorityOnly)
 	void DebugActivatePhase();

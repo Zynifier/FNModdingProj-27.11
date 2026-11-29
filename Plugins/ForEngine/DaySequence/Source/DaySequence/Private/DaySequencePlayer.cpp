@@ -19,3 +19,12 @@ void UDaySequencePlayer::SetIgnorePlaybackReplication(bool bInIgnorePlaybackRepl
 {
 	bIgnorePlaybackReplication = bInIgnorePlaybackReplication;
 }
+
+void UDaySequencePlayer::RewindForReplay()
+{
+	Stop();
+
+	NetSyncProps.LastKnownPosition = FFrameTime(0);
+	NetSyncProps.LastKnownStatus = EMovieScenePlayerStatus::Stopped;
+	NetSyncProps.LastKnownNumLoops = 0;
+}

@@ -16,6 +16,8 @@ class UPlayspaceComponent;
 UDELEGATE()
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FOnFortPlayspaceMembershipChanged, APlayspace*, NewBoundPlayspace);
 
+DECLARE_MULTICAST_DELEGATE_OneParam(FOnFortPlayspaceMembershipChangedNative, APlayspace*);
+
 UCLASS(MinimalAPI, BlueprintType, Blueprintable, HideCategories=("Trigger", "PhysicsVolume"), meta=(BlueprintSpawnableComponent))
 class UFortPlayspaceMembershipActorComponent : public UGameFrameworkComponent
 {
@@ -42,6 +44,8 @@ public:
 
 	UPROPERTY(BlueprintAssignable)
 	FOnFortPlayspaceMembershipChanged OnFortPlayspaceMembershipChanged;
+
+	FOnFortPlayspaceMembershipChangedNative OnFortPlayspaceMembershipChangedNative;
 
 private:
 	UFUNCTION()

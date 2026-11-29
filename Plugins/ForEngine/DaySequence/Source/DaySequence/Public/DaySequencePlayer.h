@@ -20,6 +20,8 @@ public:
 
 	void SetIgnorePlaybackReplication(bool bInIgnorePlaybackReplication);
 
+	void RewindForReplay();
+
 protected:
 	TWeakObjectPtr<ADaySequenceActor> DaySequenceActor;
 

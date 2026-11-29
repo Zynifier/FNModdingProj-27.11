@@ -19,7 +19,6 @@ class IFortSafeZoneInterface
 	GENERATED_BODY()
 
 public:
-	virtual ~IFortSafeZoneInterface() {}
 	virtual bool UnknownVirtual_2() const { return false; }
 	virtual bool UnknownVirtual_3() const { return false; }
 	virtual EFortSafeZoneState GetSafeZoneState() const { return static_cast<EFortSafeZoneState>(0); }

@@ -24,7 +24,7 @@ struct FFortWorldConditionTimeOfDay : public FWorldConditionCommonBase
 
 	friend class UFortWorldConditionTimeOfDayState;
 
-	using FStateType = UFortWorldConditionTimeOfDayState;
+	using UStateType = UFortWorldConditionTimeOfDayState;
 
 public:
 	virtual TObjectPtr<const UStruct>* GetRuntimeStateType() const override;
@@ -47,6 +47,8 @@ protected:
 
 	UPROPERTY(EditAnywhere, Category="Default", meta=(BitMask, BitmaskEnum="/Script/FortniteGame.EFortDayPhase"))
 	int32 ValidTimesOfDay;
+
+	bool bCanBeCached = false;
 
 };
 

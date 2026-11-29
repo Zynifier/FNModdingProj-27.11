@@ -8,10 +8,17 @@
 #include "Playspaces/Components/FortPlayspaceComponent.h"
 #include "FortProjectPlayComponent.generated.h"
 
+class ULevel;
+
+DECLARE_MULTICAST_DELEGATE_TwoParams(FOnFortProjectLevelsLoaded, const FString&, const TArray<ULevel*>&);
+
 UCLASS(MinimalAPI, HideCategories=("Trigger", "PhysicsVolume"), ClassGroup=("Custom"), meta=(BlueprintSpawnableComponent))
 class UFortProjectPlayComponent : public UFortPlayspaceComponent, public IGameFeatureStateChangeObserver
 {
 	GENERATED_BODY()
+
+public:
+	FOnFortProjectLevelsLoaded OnProjectLevelsLoaded;
 
 protected:
 	UFUNCTION()
