@@ -1160,3 +1160,35 @@ UAbilitySystemComponent* AFortPawn::GetAbilitySystemComponent() const
 void AFortPawn::ForceReplication()
 {
 }
+
+void AFortPawn::OnSynchedActionNotifyEnd(bool bStartFallingPhysic)
+{
+}
+
+void AFortPawn::TriggerAbilityFromAnimation(UAnimSequenceBase* Animation, FGameplayTag ApplicationTag, FName MontageSectionIfBlocked, bool bSetNextSectionIfBlocked, FName MontageSectionIfTargetInvalid)
+{
+}
+
+void AFortPawn::HandleAnimNotifyGameplayTag(UAnimSequenceBase* Animation, FGameplayTag NotifyTag)
+{
+}
+
+void AFortPawn::SetAbilityActionsBlockedFromAnimation(UAnimSequenceBase* Animation, bool bBlocked)
+{
+}
+
+void AFortPawn::BeginAbilityDecisionWindow(UAnimSequenceBase* Animation, UFortAnimNotifyState_AbilityDecisionWindow* DecisionWindow)
+{
+}
+
+void AFortPawn::EndAbilityDecisionWindow(UAnimSequenceBase* Animation, UFortAnimNotifyState_AbilityDecisionWindow* DecisionWindow)
+{
+}
+
+void AFortPawn::BeginNativeAction(const FGameplayTag& NativeAction)
+{
+}
+
+void AFortPawn::EndNativeAction(const FGameplayTag& NativeAction)
+{
+}

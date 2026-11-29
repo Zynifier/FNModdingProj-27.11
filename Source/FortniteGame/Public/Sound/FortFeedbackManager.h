@@ -112,6 +112,15 @@ struct FFortFeedbackHandle
 	GENERATED_BODY()
 
 public:
+	FFortFeedbackHandle()
+		: FeedbackBank(nullptr)
+		, bReadOnly(false)
+		, bBankDefined(false)
+		, BroadcastFilterOverride(FFBF_None_Max)
+	{
+	}
+
+public:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Feedback")
 	TObjectPtr<UFortFeedbackBank> FeedbackBank;
 

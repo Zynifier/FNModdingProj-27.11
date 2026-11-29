@@ -12,6 +12,10 @@ class UFortAnimNotifyState_CycleCharacterVariants : public UAnimNotifyState
 {
 	GENERATED_BODY()
 
+public:
+	virtual FString GetNotifyName_Implementation() const override;
+	virtual void NotifyEnd(USkeletalMeshComponent* MeshComp, UAnimSequenceBase* Animation, const FAnimNotifyEventReference& EventReference) override;
+
 private:
 	UPROPERTY(EditAnywhere, Category="Variant Swapping", meta=(TitleProperty="ItemToManage"))
 	TArray<FFortCosmeticVariantSwapData> TransitionData;

@@ -11,5 +11,10 @@ class UFortAnimNotify_MeleeImpactPreview : public UAnimNotify
 {
 	GENERATED_BODY()
 
+public:
+	UFortAnimNotify_MeleeImpactPreview();
+
+	virtual void Notify(USkeletalMeshComponent* MeshComp, UAnimSequenceBase* Animation, const FAnimNotifyEventReference& EventReference) override;
+
 };
 

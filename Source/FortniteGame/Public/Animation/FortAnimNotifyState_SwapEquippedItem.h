@@ -15,6 +15,11 @@ class UFortAnimNotifyState_SwapEquippedItem : public UAnimNotifyState
 	GENERATED_BODY()
 
 public:
+	UFortAnimNotifyState_SwapEquippedItem(const FObjectInitializer& ObjectInitializer);
+
+	virtual void NotifyEnd(USkeletalMeshComponent* MeshComp, UAnimSequenceBase* Animation, const FAnimNotifyEventReference& EventReference) override;
+
+public:
 	UPROPERTY(EditAnywhere, AdvancedDisplay, Category="Swap")
 	FGuid SwapId;
 

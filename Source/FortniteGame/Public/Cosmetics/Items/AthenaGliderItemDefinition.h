@@ -158,6 +158,8 @@ class UAthenaGliderItemDefinition : public UAthenaCosmeticItemDefinition
 {
 	GENERATED_BODY()
 
+	friend class AFortPlayerPawn;
+
 public:
 #if WITH_EDITOR
 	UFUNCTION(Category="Glider Mesh Transform", meta=(CallInEditor="true"))

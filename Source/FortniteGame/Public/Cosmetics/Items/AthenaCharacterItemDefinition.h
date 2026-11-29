@@ -39,6 +39,8 @@ class UAthenaCharacterItemDefinition : public UAthenaCosmeticItemDefinition, pub
 	GENERATED_BODY()
 
 public:
+	UAthenaCharacterItemDefinition(const FObjectInitializer& ObjectInitializer = FObjectInitializer::Get());
+
 	UFUNCTION(BlueprintPure, meta=(DisplayName="Find Body Type"))
 	bool FindBodyType_BP(const TArray<FMcpVariantChannelInfo>& InCharacterVariantChannels, TEnumAsByte<EFortCustomBodyType::Type>& OutBodyType) const;
 

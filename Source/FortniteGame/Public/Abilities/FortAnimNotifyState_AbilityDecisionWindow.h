@@ -13,6 +13,16 @@ class UFortAnimNotifyState_AbilityDecisionWindow : public UAnimNotifyState
 	GENERATED_BODY()
 
 public:
+	UFortAnimNotifyState_AbilityDecisionWindow(const FObjectInitializer& ObjectInitializer);
+
+	virtual FString GetNotifyName_Implementation() const override;
+#if WITH_EDITOR
+	virtual void OnAnimNotifyCreatedInEditor(FAnimNotifyEvent& ContainingAnimNotifyEvent) override;
+#endif
+	virtual void NotifyBegin(USkeletalMeshComponent* MeshComp, UAnimSequenceBase* Animation, float TotalDuration, const FAnimNotifyEventReference& EventReference) override;
+	virtual void NotifyEnd(USkeletalMeshComponent* MeshComp, UAnimSequenceBase* Animation, const FAnimNotifyEventReference& EventReference) override;
+
+public:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Ability")
 	FFortMontageInputAction PrimaryInput;
 

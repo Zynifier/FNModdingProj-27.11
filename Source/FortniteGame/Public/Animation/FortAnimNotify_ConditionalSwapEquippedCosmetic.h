@@ -14,6 +14,12 @@ class UFortAnimNotifyState_ConditionalSwapEquippedCosmetic : public UAnimNotifyS
 	GENERATED_BODY()
 
 public:
+#if WITH_EDITOR
+	virtual void PostEditChangeProperty(FPropertyChangedEvent& PropertyChangedEvent) override;
+#endif
+	virtual void NotifyEnd(USkeletalMeshComponent* MeshComp, UAnimSequenceBase* Animation) override;
+
+public:
 	UPROPERTY(EditAnywhere, Category="FortAnimNotifyState_ConditionalSwapEquippedCosmetic")
 	bool bCheckBaseLoadout;
 
@@ -26,6 +32,12 @@ UCLASS(HideCategories=("Object"), meta=(DisplayName="Conditional Swap Equipped C
 class UFortAnimNotify_ConditionalSwapEquippedCosmetic : public UAnimNotify
 {
 	GENERATED_BODY()
+
+public:
+#if WITH_EDITOR
+	virtual void PostEditChangeProperty(FPropertyChangedEvent& PropertyChangedEvent) override;
+#endif
+	virtual void Notify(USkeletalMeshComponent* MeshComp, UAnimSequenceBase* Animation) override;
 
 public:
 	UPROPERTY(EditAnywhere, Category="FortAnimNotify_ConditionalSwapEquippedCosmetic")

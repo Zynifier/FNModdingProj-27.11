@@ -46,3 +46,8 @@ bool UCosmeticDataComponent::BP_FindProperty(FGameplayTag SlotTag, FGameplayTag 
 void UCosmeticDataComponent::ResetProperties()
 {
 }
+
+FConstStructView UCosmeticDataComponent::FindProperty(FGameplayTag SlotTag, FGameplayTag PropertyTag, const UScriptStruct* PropertyType) const
+{
+	return FConstStructView();
+}

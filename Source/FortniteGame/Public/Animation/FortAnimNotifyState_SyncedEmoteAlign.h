@@ -12,6 +12,17 @@ class UFortAnimNotifyState_SyncedEmoteAlign : public UAnimNotifyState
 	GENERATED_BODY()
 
 public:
+	UFortAnimNotifyState_SyncedEmoteAlign(const FObjectInitializer& ObjectInitializer);
+
+	virtual FString GetNotifyName_Implementation() const override;
+	virtual void NotifyBegin(USkeletalMeshComponent* MeshComp, UAnimSequenceBase* Animation, float TotalDuration) override;
+	virtual void NotifyTick(USkeletalMeshComponent* MeshComp, UAnimSequenceBase* Animation, float FrameDeltaTime) override;
+	virtual void NotifyEnd(USkeletalMeshComponent* MeshComp, UAnimSequenceBase* Animation) override;
+
+private:
+	void GetAlignmentOffsets(USkeletalMeshComponent* MeshComp, FVector& OutActorOffset, FVector& OutJointOffset) const;
+
+public:
 	UPROPERTY(EditAnywhere, Category="FortAnimNotifyState_SyncedEmoteAlign")
 	FName JointToAlign;
 

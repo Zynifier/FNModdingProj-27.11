@@ -7,6 +7,7 @@
 #include "FortAnimNotifyState_OverrideMaterials.generated.h"
 
 class UMaterialInterface;
+class UPrimitiveComponent;
 
 USTRUCT()
 struct FFortAnimNotifyMaterialOverride_MaterialPair
@@ -43,6 +44,17 @@ UCLASS(MinimalAPI, BlueprintType, Blueprintable, HideCategories=("Object"), meta
 class UFortAnimNotifyState_OverrideMaterials : public UAnimNotifyState
 {
 	GENERATED_BODY()
+
+public:
+	virtual void NotifyBegin(USkeletalMeshComponent* MeshComp, UAnimSequenceBase* Animation, float TotalDuration, const FAnimNotifyEventReference& EventReference) override;
+	virtual void NotifyEnd(USkeletalMeshComponent* MeshComp, UAnimSequenceBase* Animation, const FAnimNotifyEventReference& EventReference) override;
+
+private:
+	void ApplyMaterialOverrides(UPrimitiveComponent* PrimitiveComponent) const;
+	void RemoveMaterialOverrides(UPrimitiveComponent* PrimitiveComponent) const;
+	static TArray<int32> ReplaceMaterial(UPrimitiveComponent* PrimitiveComponent, UMaterialInterface* FromMaterial, UMaterialInterface* ToMaterial);
+	static void ApplyScalarParameter(const FFortAnimNotifyMaterialOverride_ScalarParameter& Parameter, UPrimitiveComponent* PrimitiveComponent, TConstArrayView<int32> MaterialIndices);
+	static bool DoesParameterTargetMaterial(const FFortAnimNotifyMaterialOverride_ScalarParameter& Parameter, UMaterialInterface* Material);
 
 private:
 	UPROPERTY(EditAnywhere, Category="FortAnimNotifyState_OverrideMaterials")

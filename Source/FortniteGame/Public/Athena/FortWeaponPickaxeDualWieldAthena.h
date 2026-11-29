@@ -52,6 +52,16 @@ class AFortWeaponPickaxeDualWieldAthena : public AFortWeaponPickaxeAthena, publi
 	GENERATED_BODY()
 
 public:
+	TOptional<FVector> GetImpactFXPreviewOffsetOverride() const;
+
+public:
+	void SetAnimNotifySwingState(EFortDualWieldSwingState NewSwingState);
+
+private:
+	EFortDualWieldSwingState AnimNotifySwingState;
+	bool bHasAnimNotifySwingState;
+
+public:
 	UFUNCTION(BlueprintPure)
 	FName GetAnimTrailsOffhandFirstSocketName() const;
 

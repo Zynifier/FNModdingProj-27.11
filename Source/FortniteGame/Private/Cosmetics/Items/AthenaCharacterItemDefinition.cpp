@@ -6,6 +6,7 @@
 #include "Customization/CustomCharacterPart.h"
 #include "Engine/AssetManager.h"
 #include "Engine/SkeletalMesh.h"
+#include "Items/FortItemTypeEnum.h"
 #include "STW/Heroes/FortHeroSpecialization.h"
 #include "STW/Heroes/FortHeroType.h"
 
@@ -100,6 +101,14 @@ static EFortCustomPartType::Type GetCharacterPartType(const TSoftObjectPtr<UCust
 	}
 
 	return CharacterPartType;
+}
+
+UAthenaCharacterItemDefinition::UAthenaCharacterItemDefinition(const FObjectInitializer& ObjectInitializer)
+	: Super(ObjectInitializer)
+{
+	PreviewPawnScale = 1.0f;
+	ItemType = EFortItemType::AthenaCharacter;
+	Gender = EFortCustomGender::Invalid;
 }
 
 bool UAthenaCharacterItemDefinition::FindBodyType_BP(const TArray<FMcpVariantChannelInfo>& InCharacterVariantChannels, TEnumAsByte<EFortCustomBodyType::Type>& OutBodyType) const

@@ -13,6 +13,9 @@ class UFortAnimNotify_PlayNiagaraEffectVariant : public UAnimNotify_PlayNiagaraE
 {
 	GENERATED_BODY()
 
+protected:
+	virtual UFXSystemComponent* SpawnEffect(USkeletalMeshComponent* MeshComp, UAnimSequenceBase* Animation) override;
+
 private:
 	UPROPERTY(EditAnywhere, Category="NiagaraSystem")
 	TObjectPtr<UAthenaCosmeticItemDefinition> CosmeticDefContainingVariants;

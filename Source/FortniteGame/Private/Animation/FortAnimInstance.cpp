@@ -27,3 +27,8 @@ AFortAIPawn* UFortAnimInstance::TryGetFortAIPawn()
 {
 	return nullptr;
 }
+
+void UFortAnimInstance::SetRequestedRelaxedState(EAnimRelaxedState NewRelaxedState)
+{
+	RequestedRelaxedState = NewRelaxedState;
+}

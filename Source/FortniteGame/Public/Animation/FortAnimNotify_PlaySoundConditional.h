@@ -14,6 +14,9 @@ class UFortAnimNotify_PlaySoundConditional : public UAnimNotify_PlaySound
 {
 	GENERATED_BODY()
 
+public:
+	virtual void Notify(USkeletalMeshComponent* MeshComp, UAnimSequenceBase* Animation, const FAnimNotifyEventReference& EventReference) override;
+
 protected:
 	UFUNCTION(BlueprintImplementableEvent)
 	bool ShouldTriggerAnimNotify(USkeletalMeshComponent* MeshComp, UAnimSequenceBase* Animation) const;

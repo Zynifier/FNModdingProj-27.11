@@ -277,6 +277,14 @@ class AFortWeapon : public AActor, public IGameplayCueInterface, public IFortDam
 {
 	GENERATED_BODY()
 
+	friend class UFortAnimNotifyState_PlaySyncedPickaxeMontage;
+
+public:
+	void PlayImpactFXPreview(const FHitResult& HitResult, EPhysicalSurface SurfaceType);
+
+public:
+	virtual UAnimInstance* GetWeaponAnimInstance() const;
+
 public:
 UDELEGATE()
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FIsEquippingWeaponChangedDelegate, bool, bIsEquipping);

@@ -13,6 +13,9 @@ class UFortAnimNotify_RemoveCosmeticSwap : public UAnimNotify
 	GENERATED_BODY()
 
 public:
+	virtual void Notify(USkeletalMeshComponent* MeshComp, UAnimSequenceBase* Animation) override;
+
+public:
 	UPROPERTY(EditAnywhere, Category="FortAnimNotify_RemoveCosmeticSwap")
 	TArray<FGuid> SwapIds;
 

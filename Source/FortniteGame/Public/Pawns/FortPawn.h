@@ -72,6 +72,7 @@ class UAbilitySystemComponent;
 class UActorComponent;
 class UAnimInstance;
 class UAnimMontage;
+class UAnimSequenceBase;
 class UAudioComponent;
 class UAudioParameterComponent;
 class UFXSystemComponent;
@@ -79,6 +80,7 @@ class UFortAIEncounterInfo;
 class UFortAbilitySystemComponent;
 class UFortAdvancedMovementSet;
 class UFortAnimInputEvent;
+class UFortAnimNotifyState_AbilityDecisionWindow;
 class UFortAthenaAILODComponent;
 class UFortControlResistanceSet;
 class UFortDamageSet;
@@ -258,6 +260,18 @@ UCLASS(Abstract, MinimalAPI, HideCategories=("Actor", "Movement", "Game|Damage",
 class AFortPawn : public AFGF_Character, public IFortTeamActorInterface, public IGameplayTagAssetInterface, public IFortDamageableActorInterface, public IFortSpottableActorInterface, public IFortAbilitySystemInterface, public IGameplayCueInterface, public IFortTargetSelectionInterface, public IFortAIEncounterInfoOwnerInterface, public IVisualLoggerDebugSnapshotInterface, public IFortHealthRegenInterface, public IAISightTargetInterface, public IFortAutoFireTargetInterface, public IFortLockOnTargetInterface, public IAbilitySystemReplicationProxyInterface, public IFortCurieInterface, public IFortReplicationGraphInterface, public IFortSoundIndicatorInterface, public IFortHolsterWeaponSourceInterface
 {
 	GENERATED_BODY()
+
+	friend class UFortAnimNotify_MeleeImpactPreview;
+
+public:
+	virtual void OnSynchedActionNotifyEnd(bool bStartFallingPhysic);
+	virtual void TriggerAbilityFromAnimation(UAnimSequenceBase* Animation, FGameplayTag ApplicationTag, FName MontageSectionIfBlocked, bool bSetNextSectionIfBlocked, FName MontageSectionIfTargetInvalid);
+	virtual void HandleAnimNotifyGameplayTag(UAnimSequenceBase* Animation, FGameplayTag NotifyTag);
+	virtual void SetAbilityActionsBlockedFromAnimation(UAnimSequenceBase* Animation, bool bBlocked);
+	virtual void BeginAbilityDecisionWindow(UAnimSequenceBase* Animation, UFortAnimNotifyState_AbilityDecisionWindow* DecisionWindow);
+	virtual void EndAbilityDecisionWindow(UAnimSequenceBase* Animation, UFortAnimNotifyState_AbilityDecisionWindow* DecisionWindow);
+	virtual void BeginNativeAction(const FGameplayTag& NativeAction);
+	virtual void EndNativeAction(const FGameplayTag& NativeAction);
 
 public:
 	UFUNCTION(BlueprintCallable, Category="Components")
@@ -967,6 +981,8 @@ public:
 
 	UPROPERTY(BlueprintReadWrite, Transient, Replicated, Category="Animation", meta=(ScriptName="IsStaggeredValue"))
 	uint8 bIsStaggered : 1;
+
+	uint8 bAutonomousToySpawnPending : 1;
 
 	UPROPERTY(EditAnywhere, Category="DamageZones")
 	uint8 bCanCapsuleBeUsedForTargeting : 1;

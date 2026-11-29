@@ -85,6 +85,20 @@ class SOUNDLIBRARY_API UAnimNotifyState_SoundLibrary : public UAnimNotifyState
 	GENERATED_BODY()
 
 public:
+	UAnimNotifyState_SoundLibrary(const FObjectInitializer& ObjectInitializer);
+
+	virtual void PostLoad() override;
+#if WITH_EDITOR
+	virtual void PostEditChangeProperty(FPropertyChangedEvent& PropertyChangedEvent) override;
+#endif
+	virtual FString GetNotifyName_Implementation() const override;
+	virtual void NotifyBegin(USkeletalMeshComponent* MeshComp, UAnimSequenceBase* Animation, float TotalDuration) override;
+	virtual void NotifyEnd(USkeletalMeshComponent* MeshComp, UAnimSequenceBase* Animation) override;
+
+private:
+	void HandleNotify(USkeletalMeshComponent* MeshComp, UAnimSequenceBase* Animation, bool bIsNotifyEnd);
+
+public:
 	UPROPERTY(EditAnywhere, Instanced, Category="Sound", meta=(AnimNotifyExpand="true"))
 	TObjectPtr<USoundLibraryContext> SoundContext;
 
@@ -105,6 +119,16 @@ UCLASS(HideCategories=("Object"))
 class SOUNDLIBRARY_API UAnimNotify_SoundLibrary : public UAnimNotify
 {
 	GENERATED_BODY()
+
+public:
+	UAnimNotify_SoundLibrary(const FObjectInitializer& ObjectInitializer);
+
+	virtual void PostLoad() override;
+#if WITH_EDITOR
+	virtual void PostEditChangeProperty(FPropertyChangedEvent& PropertyChangedEvent) override;
+#endif
+	virtual FString GetNotifyName_Implementation() const override;
+	virtual void Notify(USkeletalMeshComponent* MeshComp, UAnimSequenceBase* Animation) override;
 
 public:
 	UPROPERTY(EditAnywhere, Instanced, Category="Sound", meta=(AnimNotifyExpand="true"))
@@ -157,6 +181,14 @@ UCLASS()
 class USoundLibraryAnimNotifyHelper : public UObject
 {
 	GENERATED_BODY()
+
+public:
+#if WITH_EDITORONLY_DATA
+	void SetTestLibrary(USoundLibrary* InTestLibrary);
+#endif
+	bool GetNotifyName(FString& OutNotifyName, USoundLibraryContext* SoundContext) const;
+	void UpdatePreviewLibrary(USkeletalMeshComponent* MeshComp, bool bIsNotifyEnd);
+	void PlayContext(USoundLibraryContext* SoundContext, USkeletalMeshComponent* MeshComp, UAnimSequenceBase* Animation, bool bIsNotifyEnd);
 
 public:
 #if WITH_EDITORONLY_DATA

@@ -36,6 +36,9 @@ class UFortDataStore_AudioComponentParameters : public UObject
 {
 	GENERATED_BODY()
 
+public:
+	void SetParameters(FName ParameterGroupName, const TArray<FFortBasicAudioParam>& Params);
+
 private:
 	UPROPERTY()
 	TMap<FName, FFortBasicAudioParamList> NamedParameterGroupMap;

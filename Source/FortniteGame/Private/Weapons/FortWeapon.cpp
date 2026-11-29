@@ -2,6 +2,8 @@
 
 #include "Weapons/FortWeapon.h"
 #include "Net/UnrealNetwork.h"
+#include "Components/SkeletalMeshComponent.h"
+#include "SkeletalMeshComponentBudgeted.h"
 
 bool AFortWeapon::AllowReloadWhenFull() const
 {
@@ -827,5 +829,14 @@ void AFortWeapon::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifet
 }
 
 void AFortWeapon::GetActorSoundParams_Implementation(TArray<FAudioParameter>& Params) const
+{
+}
+
+UAnimInstance* AFortWeapon::GetWeaponAnimInstance() const
+{
+	return IsValid(WeaponMesh) ? WeaponMesh->GetAnimInstance() : nullptr;
+}
+
+void AFortWeapon::PlayImpactFXPreview(const FHitResult& HitResult, EPhysicalSurface SurfaceType)
 {
 }

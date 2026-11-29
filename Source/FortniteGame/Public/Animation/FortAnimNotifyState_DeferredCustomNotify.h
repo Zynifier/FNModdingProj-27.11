@@ -11,6 +11,10 @@ class UFortAnimNotifyState_DeferredCustomNotify : public UAnimNotifyState
 {
 	GENERATED_BODY()
 
+public:
+	virtual FString GetNotifyName_Implementation() const override;
+	virtual void NotifyEnd(USkeletalMeshComponent* MeshComp, UAnimSequenceBase* Animation, const FAnimNotifyEventReference& EventReference) override;
+
 private:
 	UPROPERTY(EditAnywhere, Category="FortAnimNotifyState_DeferredCustomNotify")
 	FName NotifyName;

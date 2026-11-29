@@ -3,6 +3,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "UObject/Interface.h"
 #include "CosmeticItemGatingInterface.generated.h"
 
 UINTERFACE(BlueprintType)

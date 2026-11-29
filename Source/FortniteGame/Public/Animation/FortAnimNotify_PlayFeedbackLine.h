@@ -13,6 +13,11 @@ class UFortAnimNotify_PlayFeedbackLine : public UAnimNotify
 	GENERATED_BODY()
 
 public:
+	UFortAnimNotify_PlayFeedbackLine();
+
+	virtual void Notify(USkeletalMeshComponent* MeshComp, UAnimSequenceBase* Animation, const FAnimNotifyEventReference& EventReference) override;
+
+public:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="AnimNotify")
 	FFortFeedbackHandle Event;
 

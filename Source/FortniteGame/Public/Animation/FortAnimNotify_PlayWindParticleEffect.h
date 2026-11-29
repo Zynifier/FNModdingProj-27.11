@@ -11,5 +11,11 @@ class UFortAnimNotify_PlayWindParticleEffect : public UAnimNotify_PlayParticleEf
 {
 	GENERATED_BODY()
 
+public:
+	virtual FString GetNotifyName_Implementation() const override;
+
+protected:
+	virtual UParticleSystemComponent* SpawnParticleSystem(USkeletalMeshComponent* MeshComp, UAnimSequenceBase* Animation) override;
+
 };
 

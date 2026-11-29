@@ -167,6 +167,7 @@ class UCustomCharacterPart : public UPrimaryDataAsset, public IAthenaMemoryBudge
 	GENERATED_BODY()
 
 	friend class UAthenaCharacterItemDefinition;
+	friend class UFortAnimNotifyState_HideCharacterPartsByTag;
 
 public:
 	UFUNCTION(BlueprintPure, Category="CharacterPart|Animation")

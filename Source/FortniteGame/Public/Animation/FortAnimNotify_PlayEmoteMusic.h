@@ -14,6 +14,9 @@ class UFortAnimNotify_PlayEmoteMusic : public UAnimNotify_PlaySound
 	GENERATED_BODY()
 
 public:
+	virtual void Notify(USkeletalMeshComponent* MeshComp, UAnimSequenceBase* Animation, const FAnimNotifyEventReference& EventReference) override;
+
+public:
 	UPROPERTY(EditAnywhere, Category="AnimNotify")
 	TObjectPtr<USoundBase> Sound3P;
 

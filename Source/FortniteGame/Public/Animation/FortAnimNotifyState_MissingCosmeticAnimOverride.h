@@ -5,6 +5,7 @@
 #include "CoreMinimal.h"
 #include "Animation/AnimNotifies/AnimNotifyState.h"
 #include "FortCustomPartTypeEnum.h"
+#include "Templates/SubclassOf.h"
 #include "FortAnimNotifyState_MissingCosmeticAnimOverride.generated.h"
 
 class UAnimInstance;
@@ -14,6 +15,10 @@ UCLASS(HideCategories=("Object"))
 class UFortAnimNotifyState_MissingCosmeticAnimOverride : public UAnimNotifyState
 {
 	GENERATED_BODY()
+
+public:
+	virtual void NotifyBegin(USkeletalMeshComponent* MeshComp, UAnimSequenceBase* Animation, float TotalDuration, const FAnimNotifyEventReference& EventReference) override;
+	virtual void NotifyEnd(USkeletalMeshComponent* MeshComp, UAnimSequenceBase* Animation, const FAnimNotifyEventReference& EventReference) override;
 
 public:
 	UPROPERTY(EditAnywhere, Category="FortAnimNotifyState_MissingCosmeticAnimOverride")

@@ -22,3 +22,15 @@ void AFortPlayerPet::ReInitPetDisplay()
 void AFortPlayerPet::ResetPetMaterials()
 {
 }
+
+void AFortPlayerPet::PlayPetSound(const FGameplayTag& SoundTag)
+{
+}
+
+void AFortPlayerPet::PlaySyncedPetMontage(UAnimMontage* Montage, UPetSyncedDanceItemDefinition* PetDance)
+{
+}
+
+void AFortPlayerPet::StopSyncedPetMontage()
+{
+}

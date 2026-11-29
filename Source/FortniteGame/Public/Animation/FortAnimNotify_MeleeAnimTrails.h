@@ -11,12 +11,22 @@ class UFortAnimNotify_MeleeAnimTrails_Off : public UAnimNotify
 {
 	GENERATED_BODY()
 
+public:
+	UFortAnimNotify_MeleeAnimTrails_Off();
+
+	virtual void Notify(USkeletalMeshComponent* MeshComp, UAnimSequenceBase* Animation, const FAnimNotifyEventReference& EventReference) override;
+
 };
 
 UCLASS(HideCategories=("Object", "Object"), meta=(DisplayName="Melee Anim Trails On"))
 class UFortAnimNotify_MeleeAnimTrails_On : public UAnimNotify
 {
 	GENERATED_BODY()
+
+public:
+	UFortAnimNotify_MeleeAnimTrails_On();
+
+	virtual void Notify(USkeletalMeshComponent* MeshComp, UAnimSequenceBase* Animation, const FAnimNotifyEventReference& EventReference) override;
 
 };
 

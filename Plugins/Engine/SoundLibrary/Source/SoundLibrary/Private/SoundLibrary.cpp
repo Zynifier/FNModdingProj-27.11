@@ -24,3 +24,7 @@ void USoundLibrary::Sort()
 {
 }
 #endif
+
+void USoundLibrary::PreloadForPreview()
+{
+}

@@ -6,6 +6,8 @@
 #include "Engine/NetSerialization.h"
 #include "FortMantisTypes.generated.h"
 
+MANTISRUNTIME_API DECLARE_LOG_CATEGORY_EXTERN(LogMantis, Log, All);
+
 class AActor;
 class UAnimMontage;
 

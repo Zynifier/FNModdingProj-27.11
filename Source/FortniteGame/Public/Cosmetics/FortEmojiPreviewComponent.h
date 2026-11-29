@@ -3,6 +3,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "Containers/Queue.h"
 #include "Components/ActorComponent.h"
 #include "FortEmojiPreviewComponent.generated.h"
 
@@ -12,6 +13,12 @@ UCLASS(MinimalAPI, BlueprintType, HideCategories=("Trigger"), meta=(BlueprintSpa
 class UFortEmojiPreviewComponent : public UActorComponent
 {
 	GENERATED_BODY()
+
+public:
+	const UAthenaEmojiItemDefinition* ConsumePreviewEmoji();
+
+private:
+	TQueue<const UAthenaEmojiItemDefinition*> PreviewEmojiQueue;
 
 public:
 	UFUNCTION(BlueprintCallable, Category="Emoji")

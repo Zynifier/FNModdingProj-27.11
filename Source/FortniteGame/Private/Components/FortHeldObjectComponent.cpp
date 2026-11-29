@@ -196,3 +196,7 @@ void UFortHoldingObjectComponent::GetLifetimeReplicatedProps(TArray<FLifetimePro
 	Super::GetLifetimeReplicatedProps(OutLifetimeProps);
 	DOREPLIFETIME(UFortHoldingObjectComponent, HoldingObjectData);
 }
+
+void UFortHeldObjectComponent::OnEquipAnimNotify()
+{
+}

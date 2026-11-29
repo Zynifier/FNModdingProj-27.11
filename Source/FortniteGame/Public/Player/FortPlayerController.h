@@ -693,6 +693,13 @@ class AFortPlayerController : public AFGF_PlayerController, public ICosmeticLoad
 	friend class UFortAnimNotifyState_SpawnPickaxe;
 
 public:
+	bool AddToEmoteProximityGroup(AFortPlayerPawn* PlayerPawn, FName GroupName);
+	bool RemoveFromEmoteProximityGroup(AFortPlayerPawn* PlayerPawn, FName GroupName);
+	int32 GetEmoteProximityGroupSize(FName GroupName) const;
+	bool IsInEmoteProximityGroup(FName GroupName) const;
+	void ClearEmoteProximityGroup(FName GroupName);
+
+public:
 UDELEGATE()
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FOnFortPawnChanged, AFortPawn*, NewPawn);
 UDELEGATE()

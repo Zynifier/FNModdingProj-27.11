@@ -33,6 +33,14 @@ class UFortAnimNotify_AudioComponentParameters : public UAnimNotify
 	GENERATED_BODY()
 
 public:
+	UFortAnimNotify_AudioComponentParameters();
+
+	virtual void Notify(USkeletalMeshComponent* MeshComp, UAnimSequenceBase* Animation, const FAnimNotifyEventReference& EventReference) override;
+
+private:
+	static UFortDataStore_AudioComponentParameters* GetDataStore(USkeletalMeshComponent* MeshComp, EFortNotifyAudioParamsStoreSource Source, FName DataStoreName);
+
+public:
 	UPROPERTY(VisibleAnywhere, Category="Parameters", meta=(AdvancedDisplay))
 	EFortNotifyAudioParamsStoreSource Source;
 

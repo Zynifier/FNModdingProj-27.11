@@ -45,6 +45,8 @@ class AFortWeaponPickaxeAthena : public AFortWeapon, public IFortCosmeticAssetCo
 {
 	GENERATED_BODY()
 
+	friend class UFortAnimNotify_MeleeImpactPreview;
+
 public:
 	UFUNCTION(BlueprintPure)
 	bool AttachesAnimTrailsToWeapon() const;

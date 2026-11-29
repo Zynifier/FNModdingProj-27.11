@@ -2,6 +2,7 @@
 
 #include "Athena/FortPlayerPawnAthena.h"
 #include "Net/UnrealNetwork.h"
+#include "Weapons/FortWeapon.h"
 
 void AFortPlayerPawnAthena::AddComponentToPawnHighlightSet(UPrimitiveComponent* PrimitiveComponent)
 {
@@ -319,4 +320,12 @@ void AFortPlayerPawnAthena::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>
 
 void AFortPlayerPawnAthena::GetActorSoundParams_Implementation(TArray<FAudioParameter>& Params) const
 {
+}
+
+void AFortPlayerPawnAthena::OnMeleeComboBlocked()
+{
+	if (IsLocallyControlled() && CurrentWeapon)
+	{
+		CurrentWeapon->LastFireAbilityTime = 0.0f;
+	}
 }

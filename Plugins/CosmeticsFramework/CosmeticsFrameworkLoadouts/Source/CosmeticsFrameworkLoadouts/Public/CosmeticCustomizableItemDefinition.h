@@ -3,6 +3,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "UObject/Interface.h"
 #include "CosmeticCustomizableItemDefinition.generated.h"
 
 UINTERFACE(MinimalAPI, BlueprintType, meta=(CannotImplementIntefarceInBlueprint, Category="Cosmetics|Loadout", DevelopmentStatus="Experimental"))

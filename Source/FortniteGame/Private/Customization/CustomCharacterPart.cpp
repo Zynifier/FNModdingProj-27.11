@@ -1,15 +1,18 @@
 // Copyright Epic Games, Inc. All Rights Reserved.
 
 #include "Customization/CustomCharacterPart.h"
+#include "Animation/AnimInstance.h"
+#include "Customization/CustomCharacterPartData.h"
+#include "Engine/SkeletalMesh.h"
 
 TSubclassOf<UAnimInstance> UCustomCharacterPart::GetAnimClass() const
 {
-	return TSubclassOf<UAnimInstance>();
+	return AdditionalData ? AdditionalData->GetAnimClass() : TSubclassOf<UAnimInstance>();
 }
 
 EFortCustomPartType::Type UCustomCharacterPart::GetCharacterPartType() const
 {
-	return EFortCustomPartType::Type();
+	return CharacterPartType;
 }
 
 TSoftObjectPtr<UParticleSystem> UCustomCharacterPart::GetEffectCascade() const
@@ -24,7 +27,7 @@ TSoftObjectPtr<UNiagaraSystem> UCustomCharacterPart::GetEffectNiagara() const
 
 TSubclassOf<UAnimInstance> UCustomCharacterPart::GetFrontEndAnimClass() const
 {
-	return TSubclassOf<UAnimInstance>();
+	return AdditionalData ? AdditionalData->GetFrontEndAnimClass() : TSubclassOf<UAnimInstance>();
 }
 
 FName UCustomCharacterPart::GetIdleFXSocketName() const
@@ -34,7 +37,7 @@ FName UCustomCharacterPart::GetIdleFXSocketName() const
 
 TSubclassOf<UAnimInstance> UCustomCharacterPart::GetMannequinAnimClass() const
 {
-	return TSubclassOf<UAnimInstance>();
+	return AdditionalData ? AdditionalData->GetMannequinAnimClass() : TSubclassOf<UAnimInstance>();
 }
 
 TMap<int32, UMaterialInterface*> UCustomCharacterPart::GetMaterialOverridesByIndex()
@@ -44,17 +47,29 @@ TMap<int32, UMaterialInterface*> UCustomCharacterPart::GetMaterialOverridesByInd
 
 EFortCustomPartType::Type UCustomCharacterPart::GetPartType() const
 {
-	return EFortCustomPartType::Type();
+	return CharacterPartType;
 }
 
 USkeletalMesh* UCustomCharacterPart::GetSkeletalMesh() const
 {
-	return nullptr;
+	if (SkeletalMesh.IsNull())
+	{
+		return nullptr;
+	}
+
+	USkeletalMesh* LoadedSkeletalMesh = SkeletalMesh.Get();
+	if (!LoadedSkeletalMesh)
+	{
+		LoadedSkeletalMesh = SkeletalMesh.LoadSynchronous();
+		ensureMsgf(LoadedSkeletalMesh, TEXT("Failed to load asset pointer %s"), *SkeletalMesh.ToString());
+	}
+
+	return LoadedSkeletalMesh;
 }
 
 TSoftClassPtr<UAnimInstance> UCustomCharacterPart::GetSoftAnimClass() const
 {
-	return TSoftClassPtr<UAnimInstance>();
+	return AdditionalData ? AdditionalData->GetSoftAnimClass() : TSoftClassPtr<UAnimInstance>();
 }
 
 bool UCustomCharacterPart::ShouldAutoActivate() const

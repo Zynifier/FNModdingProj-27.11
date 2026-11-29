@@ -111,3 +111,19 @@ void AFortWeaponPickaxeDualWieldAthena::GetLifetimeReplicatedProps(TArray<FLifet
 	Super::GetLifetimeReplicatedProps(OutLifetimeProps);
 	DOREPLIFETIME(AFortWeaponPickaxeDualWieldAthena, CurrentWieldStance);
 }
+
+void AFortWeaponPickaxeDualWieldAthena::SetAnimNotifySwingState(EFortDualWieldSwingState NewSwingState)
+{
+	bHasAnimNotifySwingState = true;
+	AnimNotifySwingState = NewSwingState;
+}
+
+TOptional<FVector> AFortWeaponPickaxeDualWieldAthena::GetImpactFXPreviewOffsetOverride() const
+{
+	if (LastAppliedWieldState && LastAppliedWieldState->bUseSeparatePreviewOffsets)
+	{
+		return LastAppliedWieldState->ImpactFxPreviewOffset;
+	}
+
+	return TOptional<FVector>();
+}

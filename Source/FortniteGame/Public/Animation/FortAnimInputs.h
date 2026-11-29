@@ -429,6 +429,13 @@ struct FFortAnimInput_HandIK
 	GENERATED_BODY()
 
 public:
+	void SetHandIKOverrideTypes(EFortHandIKOverrideType InLeftHandIKOverrideType, EFortHandIKOverrideType InRightHandIKOverrideType)
+	{
+		LeftHandIKOverrideType = InLeftHandIKOverrideType;
+		RightHandIKOverrideType = InRightHandIKOverrideType;
+	}
+
+public:
 	UPROPERTY(EditDefaultsOnly, Category="FortAnimInput_HandIK")
 	float IKAlphaOverrideInterpSpeed;
 

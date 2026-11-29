@@ -23,6 +23,9 @@ class SOUNDLIBRARY_API USoundLibrary : public UObject
 	GENERATED_BODY()
 
 public:
+	void PreloadForPreview();
+
+public:
 	/** Adds a Sound to this Library at runtime.  NOTE: Sounds added in this fashion will not be saved with the library! */
 	UFUNCTION(BlueprintCallable, Category="Scripting", meta=(DisplayName="Add Sound (Transient)"))
 	void AddSound(FGameplayTag InTag, USoundBase* InSound);

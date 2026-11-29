@@ -161,6 +161,8 @@ enum class EItemInteractionStatus : uint8;
 enum class EItemInteractionType : uint8;
 enum class ETryExitVehicleBehavior : uint8;
 
+extern FORTNITEGAME_API float GFortPlayerPawnHighSignificanceThreshold;
+
 UENUM(BlueprintType)
 enum class EBodyPartVisibilityGrouping : uint8
 {
@@ -769,6 +771,29 @@ class AFortPlayerPawn : public AFortPawn, public IFortCarriedObjectHolderInterfa
 
 	friend class UFortAnimNotifyState_EmoteSound;
 	friend class UFortAnimNotifyState_SpawnProp;
+	friend class UFortAnimNotify_CycleCharacterVariants;
+	friend class UFortAnimNotify_SwapActiveCharacterVariant;
+
+public:
+	AFortPlayerPawn* GetSyncedEmotePartner() const;
+
+public:
+	float GetSignificance() const { return Significance; }
+
+private:
+	float Significance;
+
+public:
+	void StartGliderSwaps();
+	void StopGliderSwaps();
+	UCustomCharacterPart* GetCharacterPartForType(EFortCustomPartType::Type PartType, bool bCheckOverride, bool bAllowFallback) const;
+	bool SetBodyPartGroupingVisibility(EBodyPartVisibilityGrouping Grouping, bool bVisible);
+	AActor* GetHeldObject() const;
+	void SetBoneSetsHidden(const FGameplayTagContainer& BoneSets, bool bHidden);
+	void BeginRootMotionInterrupt(UFortAnimNotifyState_RootMotionInterrupt* RootMotionInterrupt, UAnimMontage* Montage);
+	void EndRootMotionInterrupt(UFortAnimNotifyState_RootMotionInterrupt* RootMotionInterrupt);
+	bool CheckAndUpdateLoadoutChangeSync();
+	AFortPlayerPet* GetCosmeticPetInstance() const { return CosmeticPetInstance; }
 
 public:
 	UFUNCTION(BlueprintCallable, Category="Character")
@@ -3153,6 +3178,8 @@ private:
 
 	UPROPERTY(Replicated)
 	uint32 ServerLoadoutChangeSync;
+
+	uint32 ClientLoadoutChangeSync;
 
 	UPROPERTY(Config)
 	bool bAllowClientLoadoutChangeSync;

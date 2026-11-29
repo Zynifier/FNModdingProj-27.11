@@ -3,15 +3,18 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "GameplayTagContainer.h"
 #include "GameFramework/Actor.h"
 #include "FortInteractInterface.h"
 #include "FortPlayerPet.generated.h"
 
 class AFortPlayerPawn;
+class UAnimMontage;
 class UAthenaPetItemDefinition;
 class UAudioComponent;
 class UFortTaggedSoundBank;
 class UMaterialInterface;
+class UPetSyncedDanceItemDefinition;
 class USkeletalMeshComponentBudgeted;
 class USphereComponent;
 
@@ -19,6 +22,13 @@ UCLASS(Abstract, BlueprintType, Blueprintable)
 class AFortPlayerPet : public AActor, public IFortInteractInterface
 {
 	GENERATED_BODY()
+
+	friend class UFortAnimNotifyState_PlaySyncedMontage;
+
+public:
+	void PlayPetSound(const FGameplayTag& SoundTag);
+	void PlaySyncedPetMontage(UAnimMontage* Montage, UPetSyncedDanceItemDefinition* PetDance);
+	void StopSyncedPetMontage();
 
 public:
 	UFUNCTION(BlueprintPure)

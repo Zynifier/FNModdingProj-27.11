@@ -11,5 +11,8 @@ class UFortAnimNotify_PlayConsumeSound : public UAnimNotify_PlaySound
 {
 	GENERATED_BODY()
 
+public:
+	virtual void Notify(USkeletalMeshComponent* MeshComp, UAnimSequenceBase* Animation, const FAnimNotifyEventReference& EventReference) override;
+
 };
 

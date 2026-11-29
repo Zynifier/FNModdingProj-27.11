@@ -12,6 +12,16 @@ class UFortAnimNotifyState_EarlyOutConditional : public UAnimNotifyState
 {
 	GENERATED_BODY()
 
+public:
+	UFortAnimNotifyState_EarlyOutConditional();
+
+	virtual FString GetNotifyName_Implementation() const override;
+#if WITH_EDITOR
+	virtual bool CanBePlaced(UAnimSequenceBase* Animation) const override;
+#endif
+	virtual void NotifyBegin(USkeletalMeshComponent* MeshComp, UAnimSequenceBase* Animation, float TotalDuration, const FAnimNotifyEventReference& EventReference) override;
+	virtual void NotifyTick(USkeletalMeshComponent* MeshComp, UAnimSequenceBase* Animation, float FrameDeltaTime, const FAnimNotifyEventReference& EventReference) override;
+
 protected:
 	UPROPERTY(EditAnywhere, Category="FortAnimNotifyState_EarlyOutConditional")
 	FGameplayTagContainer TagList;

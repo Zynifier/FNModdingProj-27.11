@@ -40,6 +40,9 @@ class UFortAnimInstance : public UFortBaseAnimInstance
 	GENERATED_BODY()
 
 public:
+	void SetRequestedRelaxedState(EAnimRelaxedState NewRelaxedState);
+
+public:
 	UFUNCTION()
 	FORTNITEGAME_API void AnimNotify_LeftFootStep(const UAnimNotify* Notify);
 

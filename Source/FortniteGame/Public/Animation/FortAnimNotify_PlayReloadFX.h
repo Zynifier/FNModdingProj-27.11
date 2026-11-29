@@ -13,6 +13,11 @@ class UFortAnimNotify_PlayReloadFX : public UAnimNotify
 	GENERATED_BODY()
 
 public:
+	UFortAnimNotify_PlayReloadFX();
+
+	virtual void Notify(USkeletalMeshComponent* MeshComp, UAnimSequenceBase* Animation, const FAnimNotifyEventReference& EventReference) override;
+
+public:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Reload FX")
 	TEnumAsByte<EFortReloadFXState::Type> ReloadStage;
 

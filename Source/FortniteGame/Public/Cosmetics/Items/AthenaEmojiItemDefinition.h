@@ -21,6 +21,9 @@ class UAthenaEmojiItemDefinition : public UAthenaDanceItemDefinition
 	GENERATED_BODY()
 
 public:
+	FGameplayTag GetEmojiGameplayCueTag() const;
+
+public:
 	UFUNCTION(BlueprintCallable, BlueprintPure=false, Category="ParticleSystem")
 	void ConfigureParticleSystem(UParticleSystemComponent* ParticleSystem, TSoftObjectPtr<UTexture2D> OverrideImage) const;
 

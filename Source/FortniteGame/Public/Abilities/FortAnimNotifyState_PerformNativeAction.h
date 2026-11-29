@@ -13,6 +13,11 @@ class UFortAnimNotifyState_PerformNativeAction : public UAnimNotifyState
 {
 	GENERATED_BODY()
 
+public:
+	virtual FString GetNotifyName_Implementation() const override;
+	virtual void NotifyBegin(USkeletalMeshComponent* MeshComp, UAnimSequenceBase* Animation, float TotalDuration, const FAnimNotifyEventReference& EventReference) override;
+	virtual void NotifyEnd(USkeletalMeshComponent* MeshComp, UAnimSequenceBase* Animation, const FAnimNotifyEventReference& EventReference) override;
+
 protected:
 	UPROPERTY(EditAnywhere, Category="Sound", meta=(Categories="Gameplay.Action"))
 	FGameplayTag NativeAction;
@@ -23,6 +28,10 @@ UCLASS(EditInlineNew, BlueprintType, Blueprintable, HideCategories=("Object", "O
 class UFortAnimNotify_PerformNativeAction : public UAnimNotify
 {
 	GENERATED_BODY()
+
+public:
+	virtual FString GetNotifyName_Implementation() const override;
+	virtual void Notify(USkeletalMeshComponent* MeshComp, UAnimSequenceBase* Animation, const FAnimNotifyEventReference& EventReference) override;
 
 protected:
 	UPROPERTY(EditAnywhere, Category="Sound", meta=(Categories="Gameplay.Action"))

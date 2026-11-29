@@ -15,6 +15,14 @@ class UFortAnimNotifyState_Mantis : public UAnimNotifyState
 	GENERATED_BODY()
 
 public:
+	UFortAnimNotifyState_Mantis();
+
+	virtual FString GetNotifyName_Implementation() const override;
+	virtual void NotifyBegin(USkeletalMeshComponent* MeshComp, UAnimSequenceBase* Animation, float TotalDuration, const FAnimNotifyEventReference& EventReference) override;
+	virtual void NotifyEnd(USkeletalMeshComponent* MeshComp, UAnimSequenceBase* Animation, const FAnimNotifyEventReference& EventReference) override;
+	virtual FLinearColor GetEditorColor() override;
+
+public:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Mantis")
 	EFortMantisNotifyWindow MantisNotifyWindow;
 
@@ -42,6 +50,13 @@ UCLASS(EditInlineNew, HideCategories=("Object", "Object"), meta=(DisplayName="Ma
 class UFortAnimNotify_Mantis : public UAnimNotify
 {
 	GENERATED_BODY()
+
+public:
+	UFortAnimNotify_Mantis();
+
+	virtual FString GetNotifyName_Implementation() const override;
+	virtual void Notify(USkeletalMeshComponent* MeshComp, UAnimSequenceBase* Animation, const FAnimNotifyEventReference& EventReference) override;
+	virtual FLinearColor GetEditorColor() override;
 
 public:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Mantis")

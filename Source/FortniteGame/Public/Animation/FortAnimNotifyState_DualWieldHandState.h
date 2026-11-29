@@ -13,6 +13,14 @@ class UFortAnimNotifyState_DualWieldHandState : public UAnimNotifyState
 	GENERATED_BODY()
 
 public:
+	UFortAnimNotifyState_DualWieldHandState(const FObjectInitializer& ObjectInitializer);
+
+	virtual FString GetNotifyName_Implementation() const override;
+	virtual void NotifyBegin(USkeletalMeshComponent* MeshComp, UAnimSequenceBase* Animation, float TotalDuration, const FAnimNotifyEventReference& EventReference) override;
+	virtual void NotifyEnd(USkeletalMeshComponent* MeshComp, UAnimSequenceBase* Animation, const FAnimNotifyEventReference& EventReference) override;
+	virtual FLinearColor GetEditorColor() override;
+
+public:
 	UPROPERTY(EditAnywhere, Category="WeaponState")
 	EFortDualWieldSwingState EnterWeaponState;
 

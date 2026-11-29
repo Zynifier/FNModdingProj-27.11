@@ -78,7 +78,7 @@ bool UAthenaCosmeticItemDefinition::HasModifiableVariants(const UFortItem* InIte
 
 bool UAthenaCosmeticItemDefinition::HasVariants() const
 {
-	return false;
+	return ItemVariants.Num() > 0;
 }
 
 bool UAthenaCosmeticItemDefinition::IsEnabledInSTW() const

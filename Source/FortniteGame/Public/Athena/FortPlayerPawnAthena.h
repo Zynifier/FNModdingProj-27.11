@@ -264,7 +264,14 @@ class AFortPlayerPawnAthena : public AFortPlayerPawn, public IFortMutatorContext
 {
 	GENERATED_BODY()
 
+	friend class UFortAnimNotifyState_NoGroundFX;
 	friend class UFortAnimNotifyState_SpawnProp;
+
+public:
+	void OnMeleeComboBlocked();
+
+private:
+	bool bNoGroundFX;
 
 public:
 	UFUNCTION(BlueprintCallable)

@@ -39,3 +39,19 @@ void UFortPlayerAnimInstance::SetIsPatrolling(bool NewValue)
 void UFortPlayerAnimInstance::UpdateTacticalSprint()
 {
 }
+
+void UFortPlayerAnimInstance::SetMissingCosmeticOverrides(UAnimSequence* UpperBodyOverride, UAnimSequence* LowerBodyOverride, UAnimSequence* LowerBodyInMotionOverride)
+{
+	MissingCosmeticUpperBodyOverride = UpperBodyOverride;
+	MissingCosmeticLowerBodyOverride = LowerBodyOverride;
+	MissingCosmeticLowerBodyInMotionOverride = LowerBodyInMotionOverride;
+	bEnableMissingCosmeticOverride = true;
+}
+
+void UFortPlayerAnimInstance::ClearMissingCosmeticOverrides()
+{
+	MissingCosmeticUpperBodyOverride = nullptr;
+	MissingCosmeticLowerBodyOverride = nullptr;
+	MissingCosmeticLowerBodyInMotionOverride = nullptr;
+	bEnableMissingCosmeticOverride = false;
+}

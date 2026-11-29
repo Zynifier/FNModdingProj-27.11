@@ -108,6 +108,9 @@ class UFortHeldObjectComponent : public UActorComponent
 	GENERATED_BODY()
 
 public:
+	void OnEquipAnimNotify();
+
+public:
 UDELEGATE()
 DECLARE_DYNAMIC_MULTICAST_DELEGATE(FOnHeldObjectAttached);
 UDELEGATE()

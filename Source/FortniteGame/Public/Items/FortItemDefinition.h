@@ -65,6 +65,8 @@ class FORTNITEGAME_API UFortItemDefinition : public UMcpItemDefinitionBase, publ
 	GENERATED_BODY()
 
 public:
+	UFortItemDefinition(const FObjectInitializer& ObjectInitializer = FObjectInitializer::Get());
+
 	virtual FPrimaryAssetId GetPrimaryAssetId() const override;
 
 	UFUNCTION(BlueprintCallable, Category="Prm")

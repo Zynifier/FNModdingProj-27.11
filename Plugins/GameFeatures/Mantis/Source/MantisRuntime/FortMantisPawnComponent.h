@@ -12,7 +12,11 @@ class AActor;
 class AFortWeapon;
 class UAnimMontage;
 class UCharacterMovementComponent;
+class UAnimSequenceBase;
+class UFortAnimNotifyState_Mantis;
+class UFortAnimNotify_Mantis;
 class UFortMantisData;
+struct FAnimNotifyEventReference;
 enum class EFortMantisBranchPath : uint8;
 enum class EFortMantisBranchRule : uint8;
 enum class EFortMantisTechniqueActivationInputType : uint8;
@@ -25,6 +29,13 @@ UCLASS(HideCategories=("Trigger", "PhysicsVolume"))
 class MANTISRUNTIME_API UFortMantisPawnComponent : public UPawnComponent
 {
 	GENERATED_BODY()
+
+public:
+	static UFortMantisPawnComponent* FindMantisPawnComponent(const AActor* Actor);
+	bool IsPlayingTechniqueAnimation(const UAnimSequenceBase* Animation) const;
+	void BeginNotifyWindow(const UFortAnimNotifyState_Mantis* NotifyState, const FAnimNotifyEventReference& EventReference);
+	void EndNotifyWindow(const UFortAnimNotifyState_Mantis* NotifyState, const FAnimNotifyEventReference& EventReference);
+	void HandleNotifyEvent(const UFortAnimNotify_Mantis* Notify, const UAnimSequenceBase* Animation);
 
 public:
 	UFortMantisPawnComponent(const FObjectInitializer& ObjectInitializer = FObjectInitializer::Get());

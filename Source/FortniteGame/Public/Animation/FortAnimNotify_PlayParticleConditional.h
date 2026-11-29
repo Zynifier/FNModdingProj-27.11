@@ -14,6 +14,9 @@ class UFortAnimNotify_PlayParticleConditional : public UAnimNotify_PlayParticleE
 {
 	GENERATED_BODY()
 
+public:
+	virtual void Notify(USkeletalMeshComponent* MeshComp, UAnimSequenceBase* Animation, const FAnimNotifyEventReference& EventReference) override;
+
 protected:
 	UFUNCTION(BlueprintImplementableEvent)
 	bool ShouldTriggerAnimNotify(USkeletalMeshComponent* MeshComp, UAnimSequenceBase* Animation) const;

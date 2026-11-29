@@ -48,6 +48,10 @@ class UFortPlayerAnimInstance : public UFortAnimInstance, public IFortPlayMontag
 	GENERATED_BODY()
 
 public:
+	void SetMissingCosmeticOverrides(UAnimSequence* UpperBodyOverride, UAnimSequence* LowerBodyOverride, UAnimSequence* LowerBodyInMotionOverride);
+	void ClearMissingCosmeticOverrides();
+
+public:
 	UFUNCTION()
 	void AnimNotify_PlayFireFX(const UAnimNotify* Notify);
 

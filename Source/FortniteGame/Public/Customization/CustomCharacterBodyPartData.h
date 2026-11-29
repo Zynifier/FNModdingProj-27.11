@@ -14,6 +14,11 @@ class UCustomCharacterBodyPartData : public UCustomCharacterPartData
 {
 	GENERATED_BODY()
 
+public:
+	virtual TSoftClassPtr<UAnimInstance> GetSoftAnimClass() const override;
+	virtual TSubclassOf<UAnimInstance> GetFrontEndAnimClass() const override;
+	virtual TSubclassOf<UAnimInstance> GetMannequinAnimClass() const override;
+
 protected:
 	UPROPERTY(EditAnywhere, Category="Body")
 	TSoftClassPtr<UAnimInstance> AnimClass;

@@ -11,5 +11,10 @@ class UFortAnimNotify_PlayEmojiItem : public UAnimNotify
 {
 	GENERATED_BODY()
 
+public:
+	UFortAnimNotify_PlayEmojiItem();
+
+	virtual void Notify(USkeletalMeshComponent* MeshComp, UAnimSequenceBase* Animation, const FAnimNotifyEventReference& EventReference) override;
+
 };
 

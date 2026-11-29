@@ -7,6 +7,7 @@
 #include "GameplayTagContainer.h"
 #include "FortAnimNotify_CycleCharacterVariants.generated.h"
 
+class AFortPlayerPawn;
 class UAthenaCosmeticItemDefinition;
 
 USTRUCT()
@@ -44,6 +45,12 @@ UCLASS(HideCategories=("Object"), meta=(DisplayName="Swap Active Character Varia
 class UFortAnimNotify_CycleCharacterVariants : public UAnimNotify
 {
 	GENERATED_BODY()
+
+public:
+	virtual FString GetNotifyName_Implementation() const override;
+	virtual void Notify(USkeletalMeshComponent* MeshComp, UAnimSequenceBase* Animation, const FAnimNotifyEventReference& EventReference) override;
+
+	static void CycleCharacterVariants(AFortPlayerPawn* PlayerPawn, const TArray<FFortCosmeticVariantSwapData>& TransitionData);
 
 private:
 	UPROPERTY(EditAnywhere, Category="Variant Swapping", meta=(TitleProperty="ItemToManage"))

@@ -13,6 +13,11 @@ class UFortAnimNotify_PlayPetSound : public UAnimNotify
 	GENERATED_BODY()
 
 public:
+	UFortAnimNotify_PlayPetSound(const FObjectInitializer& ObjectInitializer);
+
+	virtual void Notify(USkeletalMeshComponent* MeshComp, UAnimSequenceBase* Animation, const FAnimNotifyEventReference& EventReference) override;
+
+public:
 	UPROPERTY(EditAnywhere, Category="Sound", meta=(Categories="Cosmetics.Pet.Sound"))
 	FGameplayTag PetSoundTag;
 

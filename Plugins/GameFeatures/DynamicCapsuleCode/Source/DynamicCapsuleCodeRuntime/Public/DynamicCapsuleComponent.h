@@ -43,6 +43,8 @@ class UDynamicCapsuleComponent : public UFortPawnComponent
 {
 	GENERATED_BODY()
 
+	friend class UAnimNotifyState_SetCapsuleSize;
+
 public:
 	UFUNCTION(BlueprintCallable, Category="Dynamic Capsule")
 	bool ApplyDynamicCapsule(const FGameplayTag& Tag, float CapsuleRadius, float CapsuleHalfHeight);
@@ -71,6 +73,9 @@ private:
 
 	UPROPERTY(Transient, ReplicatedUsing=OnRep_ReplicatedCapsuleState)
 	FDynamicCapsuleState ReplicatedCapsuleState;
+
+
+	TWeakObjectPtr<USceneComponent> CharacterMesh;
 
 };
 

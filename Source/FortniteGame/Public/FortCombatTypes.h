@@ -436,6 +436,13 @@ struct FFortMontageInputAction
 	GENERATED_BODY()
 
 public:
+	FFortMontageInputAction()
+		: NextSection(NAME_Default)
+		, InputType(EFortMontageInputType::WindowClickOrHold)
+	{
+	}
+
+public:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="InputAction")
 	FGameplayTag TriggerAbilityTag;
 

@@ -11,5 +11,10 @@ class UFortAnimNotify_HeldObjectEquip : public UAnimNotify
 {
 	GENERATED_BODY()
 
+public:
+	UFortAnimNotify_HeldObjectEquip(const FObjectInitializer& ObjectInitializer);
+
+	virtual void Notify(USkeletalMeshComponent* MeshComp, UAnimSequenceBase* Animation, const FAnimNotifyEventReference& EventReference) override;
+
 };
 

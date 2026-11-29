@@ -6,3 +6,8 @@ FGameplayTag UFortLoadoutTagDrivenVariantScript::DetermineVariantSelection_Imple
 {
 	return FGameplayTag();
 }
+
+bool FFortCosmeticDependentSwapData::AreRequirementsMet(const FFortAthenaLoadout& Loadout) const
+{
+	return false;
+}

@@ -2,14 +2,22 @@
 
 #include "Cosmetics/Items/AthenaDanceItemDefinition.h"
 #include "Items/FortItemTypeEnum.h"
+#include "NativeGameplayTags.h"
 
-UAthenaDanceItemDefinition::UAthenaDanceItemDefinition()
+UE_DEFINE_GAMEPLAY_TAG_STATIC(TAG_Cosmetics_EmoteType_Dance, "Cosmetics.EmoteType.Dance");
+
+UAthenaDanceItemDefinition::UAthenaDanceItemDefinition(const FObjectInitializer& ObjectInitializer)
+	: Super(ObjectInitializer)
 {
-	// Emotes are AthenaDance items. Both of these otherwise default to 0 (WorldItem), so an emote that
-	// doesn't store them itself gets a WorldItem primary asset ID and the AthenaDance scan skips it.
-	// Max_None means "no override": GetPrimaryAssetId then uses ItemType.
+	GroupEmotePositionOffsetTolerance = 15.0f;
+	GroupEmoteFollowDistance = 120.0f;
 	ItemType = EFortItemType::AthenaDance;
-	PrimaryAssetIdItemTypeOverride = EFortItemType::Max_None;
+	GrantToProfileType = TEXT("athena");
+	GameplayTags.AddTag(TAG_Cosmetics_EmoteType_Dance);
+	WalkForwardSpeed = 300.0f;
+	bHolsterWeapon = true;
+	GroupEmotePositionOffset = FVector::ZeroVector;
+	bUseMetaTagsFromPickaxeActor = true;
 }
 
 FText UAthenaDanceItemDefinition::GetChatTriggerCommandName() const

@@ -11,12 +11,18 @@ class UFortAnimNotify_StartGliderSwaps : public UAnimNotify
 {
 	GENERATED_BODY()
 
+public:
+	virtual void Notify(USkeletalMeshComponent* MeshComp, UAnimSequenceBase* Animation) override;
+
 };
 
 UCLASS(HideCategories=("Object"), meta=(DisplayName="Stop Glider Swaps"))
 class UFortAnimNotify_StopGliderSwaps : public UAnimNotify
 {
 	GENERATED_BODY()
+
+public:
+	virtual void Notify(USkeletalMeshComponent* MeshComp, UAnimSequenceBase* Animation) override;
 
 };
 

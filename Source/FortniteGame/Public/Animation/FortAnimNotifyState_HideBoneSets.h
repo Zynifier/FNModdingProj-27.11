@@ -13,6 +13,11 @@ class UFortAnimNotifyState_HideBoneSets : public UAnimNotifyState
 	GENERATED_BODY()
 
 public:
+	virtual FString GetNotifyName_Implementation() const override;
+	virtual void NotifyBegin(USkeletalMeshComponent* MeshComp, UAnimSequenceBase* Animation, float TotalDuration) override;
+	virtual void NotifyEnd(USkeletalMeshComponent* MeshComp, UAnimSequenceBase* Animation) override;
+
+public:
 	UPROPERTY(EditAnywhere, Category="FortAnimNotifyState_HideBoneSets")
 	FGameplayTagContainer BoneSetTags;
 

@@ -12,6 +12,8 @@
 #include "Cosmetics/Variants/FortCosmeticVariantTypes.h"
 #include "FortCosmeticLoadoutTagDrivenVariant.generated.h"
 
+struct FFortAthenaLoadout;
+
 class UAthenaCosmeticItemDefinition;
 class UFortLoadoutTagDrivenVariantScript;
 
@@ -54,6 +56,9 @@ USTRUCT(BlueprintType)
 struct FFortCosmeticDependentSwapData
 {
 	GENERATED_BODY()
+
+public:
+	bool AreRequirementsMet(const FFortAthenaLoadout& Loadout) const;
 
 public:
 	UPROPERTY(EditAnywhere, Category="Requirements", meta=(TitleProperty="ItemCategory"))

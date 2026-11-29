@@ -1726,3 +1726,27 @@ void AFortPlayerController::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>
 	DOREPLIFETIME(AFortPlayerController, bFinalXPUpdateFailed);
 	DOREPLIFETIME(AFortPlayerController, MeshParentIds);
 }
+
+bool AFortPlayerController::AddToEmoteProximityGroup(AFortPlayerPawn* PlayerPawn, FName GroupName)
+{
+	return false;
+}
+
+bool AFortPlayerController::RemoveFromEmoteProximityGroup(AFortPlayerPawn* PlayerPawn, FName GroupName)
+{
+	return false;
+}
+
+int32 AFortPlayerController::GetEmoteProximityGroupSize(FName GroupName) const
+{
+	return 0;
+}
+
+bool AFortPlayerController::IsInEmoteProximityGroup(FName GroupName) const
+{
+	return false;
+}
+
+void AFortPlayerController::ClearEmoteProximityGroup(FName GroupName)
+{
+}

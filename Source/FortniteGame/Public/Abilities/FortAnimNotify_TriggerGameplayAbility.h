@@ -13,6 +13,15 @@ class UFortAnimNotify_TriggerGameplayAbility : public UAnimNotify
 	GENERATED_BODY()
 
 public:
+	UFortAnimNotify_TriggerGameplayAbility(const FObjectInitializer& ObjectInitializer);
+
+	virtual FString GetNotifyName_Implementation() const override;
+#if WITH_EDITOR
+	virtual void OnAnimNotifyCreatedInEditor(FAnimNotifyEvent& ContainingAnimNotifyEvent) override;
+#endif
+	virtual void Notify(USkeletalMeshComponent* MeshComp, UAnimSequenceBase* Animation, const FAnimNotifyEventReference& EventReference) override;
+
+public:
 	UPROPERTY(EditAnywhere, Category="Ability")
 	FGameplayTag ApplicationTag;
 

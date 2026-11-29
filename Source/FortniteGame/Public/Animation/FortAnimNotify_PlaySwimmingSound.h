@@ -13,6 +13,11 @@ class UFortAnimNotify_PlaySwimmingSound : public UAnimNotify
 	GENERATED_BODY()
 
 public:
+	UFortAnimNotify_PlaySwimmingSound();
+
+	virtual void Notify(USkeletalMeshComponent* MeshComp, UAnimSequenceBase* Animation) override;
+
+public:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Swimming Sound Type")
 	TEnumAsByte<EFortSwimmingAudioType::Type> SoundType;
 

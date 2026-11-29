@@ -7,6 +7,8 @@
 #include "FortCustomPartTypeEnum.h"
 #include "FortAnimNotifyState_PlaySyncedMontage.generated.h"
 
+class AFortPlayerPawn;
+class UAnimInstance;
 class UAnimMontage;
 
 UENUM(BlueprintType)
@@ -44,6 +46,18 @@ UCLASS(HideCategories=("Object"), meta=(DisplayName="Play Synced Montage"))
 class UFortAnimNotifyState_PlaySyncedMontage : public UAnimNotifyState
 {
 	GENERATED_BODY()
+
+public:
+#if WITH_EDITOR
+	virtual bool CanBePlaced(UAnimSequenceBase* Animation) const override;
+#endif
+	virtual void NotifyBegin(USkeletalMeshComponent* MeshComp, UAnimSequenceBase* Animation, float TotalDuration, const FAnimNotifyEventReference& EventReference) override;
+	virtual void NotifyTick(USkeletalMeshComponent* MeshComp, UAnimSequenceBase* Animation, float FrameDeltaTime, const FAnimNotifyEventReference& EventReference) override;
+	virtual void NotifyEnd(USkeletalMeshComponent* MeshComp, UAnimSequenceBase* Animation, const FAnimNotifyEventReference& EventReference) override;
+
+private:
+	static UAnimInstance* GetTargetAnimInstance(FSyncedMontageParams MontageParams, AFortPlayerPawn* PlayerPawn);
+	static void PlaySyncedMontage(FSyncedMontageParams MontageParams, AFortPlayerPawn* PlayerPawn, USkeletalMeshComponent* MeshComp, UAnimSequenceBase* Animation);
 
 public:
 	UPROPERTY(EditAnywhere, Category="FortAnimNotifyState_PlaySyncedMontage")

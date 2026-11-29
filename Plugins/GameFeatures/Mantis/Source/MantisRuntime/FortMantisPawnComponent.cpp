@@ -1,6 +1,8 @@
 // Copyright Epic Games, Inc. All Rights Reserved.
 
 #include "FortMantisPawnComponent.h"
+#include "FortAnimNotify_Mantis.h"
+#include "GameFramework/Actor.h"
 
 UFortMantisPawnComponent::UFortMantisPawnComponent(const FObjectInitializer& ObjectInitializer)
 	: Super(ObjectInitializer)
@@ -75,4 +77,31 @@ bool UFortMantisPawnComponent::TryManuallyEndCurrentTechnique()
 bool UFortMantisPawnComponent::TryManuallyStartTechnique(const int32 TechniqueDataIndex)
 {
 	return false;
+}
+
+UFortMantisPawnComponent* UFortMantisPawnComponent::FindMantisPawnComponent(const AActor* Actor)
+{
+	return Actor ? Actor->FindComponentByClass<UFortMantisPawnComponent>() : nullptr;
+}
+
+bool UFortMantisPawnComponent::IsPlayingTechniqueAnimation(const UAnimSequenceBase* Animation) const
+{
+	return false;
+}
+
+void UFortMantisPawnComponent::BeginNotifyWindow(const UFortAnimNotifyState_Mantis* NotifyState, const FAnimNotifyEventReference& EventReference)
+{
+	if (NotifyState->MantisNotifyWindow == EFortMantisNotifyWindow::Invalid)
+	{
+		UE_LOG(LogMantis, Error, TEXT("Trying to begin a Mantis notify window with type 'Invalid'."));
+		return;
+	}
+}
+
+void UFortMantisPawnComponent::EndNotifyWindow(const UFortAnimNotifyState_Mantis* NotifyState, const FAnimNotifyEventReference& EventReference)
+{
+}
+
+void UFortMantisPawnComponent::HandleNotifyEvent(const UFortAnimNotify_Mantis* Notify, const UAnimSequenceBase* Animation)
+{
 }

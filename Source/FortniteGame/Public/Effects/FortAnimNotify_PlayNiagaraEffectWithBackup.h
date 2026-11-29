@@ -14,6 +14,9 @@ class UFortAnimNotify_PlayNiagaraEffectWithBackup : public UAnimNotify_PlayNiaga
 {
 	GENERATED_BODY()
 
+protected:
+	virtual UFXSystemComponent* SpawnEffect(USkeletalMeshComponent* MeshComp, UAnimSequenceBase* Animation) override;
+
 public:
 	UPROPERTY(EditAnywhere, Category="NiagaraSystem")
 	EFXType Type;

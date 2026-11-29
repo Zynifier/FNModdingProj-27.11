@@ -2,6 +2,14 @@
 
 #include "Pawns/FortPlayerPawn.h"
 #include "Net/UnrealNetwork.h"
+#include "Athena/FortPlayerPet.h"
+#include "Cosmetics/Items/AthenaGliderItemDefinition.h"
+#include "Cosmetics/Variants/FortCosmeticLoadoutTagDrivenVariant.h"
+#include "Net/Core/PushModel/PushModel.h"
+
+DEFINE_LOG_CATEGORY_STATIC(LogFortCosmetics, Log, All);
+
+float GFortPlayerPawnHighSignificanceThreshold = 0.75f;
 
 void AFortPlayerPawn::AddAbilityAITarget(AFortAIPawn* InTarget)
 {
@@ -452,8 +460,7 @@ int32 AFortPlayerPawn::GetNumActiveBalloons() const
 
 const FFortAthenaLoadout& AFortPlayerPawn::GetPawnCosmeticLoadout(const bool bGetBaseLoadout, const bool bWarn) const
 {
-	static FFortAthenaLoadout Dummy;
-	return Dummy;
+	return bGetBaseLoadout ? BaseCosmeticLoadout : CosmeticLoadout;
 }
 
 bool AFortPlayerPawn::GetPendingSkydiveLaunch() const
@@ -1772,4 +1779,149 @@ void AFortPlayerPawn::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutL
 
 void UFortItemAndVariantSwapHelpers::PushCosmeticOverrideOntoPawn(AFortPlayerPawn* Pawn, UAthenaCosmeticItemDefinition* Cosmetic)
 {
+}
+
+void AFortPlayerPawn::StartGliderSwaps()
+{
+	if (UAthenaGliderItemDefinition* Glider = CosmeticLoadout.Glider)
+	{
+		for (const FFortCosmeticDependentSwapData& Swap : Glider->GlidingSwaps)
+		{
+			if (Swap.AreRequirementsMet(CosmeticLoadout))
+			{
+				SwapPawnCosmeticItemAndVariant(Swap.SwapId, Swap.SwapData, true, EFortAppliedSwapItemAndVariantState::Active);
+			}
+		}
+	}
+}
+
+void AFortPlayerPawn::StopGliderSwaps()
+{
+	if (UAthenaGliderItemDefinition* Glider = CosmeticLoadout.Glider)
+	{
+		for (const FFortCosmeticDependentSwapData& Swap : Glider->GlidingSwaps)
+		{
+			DisableCosmeticSwap(Swap.SwapId);
+		}
+	}
+}
+
+UCustomCharacterPart* AFortPlayerPawn::GetCharacterPartForType(EFortCustomPartType::Type PartType, bool bCheckOverride, bool bAllowFallback) const
+{
+	return nullptr;
+}
+
+bool AFortPlayerPawn::SetBodyPartGroupingVisibility(EBodyPartVisibilityGrouping Grouping, bool bVisible)
+{
+	bool bChanged = false;
+
+	switch (Grouping)
+	{
+	case EBodyPartVisibilityGrouping::AllParts:
+		for (int32 PartIndex = 0; PartIndex < EFortCustomPartType::NumTypes; ++PartIndex)
+		{
+			bChanged |= SetCharacterPartVisibility((EFortCustomPartType::Type)PartIndex, bVisible, true);
+		}
+		break;
+
+	case EBodyPartVisibilityGrouping::AllButHead:
+		for (int32 PartIndex = 0; PartIndex < EFortCustomPartType::NumTypes; ++PartIndex)
+		{
+			if (PartIndex != EFortCustomPartType::Head && PartIndex != EFortCustomPartType::Hat && PartIndex != EFortCustomPartType::Face)
+			{
+				bChanged |= SetCharacterPartVisibility((EFortCustomPartType::Type)PartIndex, bVisible, true);
+			}
+		}
+		break;
+
+	case EBodyPartVisibilityGrouping::OnlyBackBling:
+		bChanged = SetCharacterPartVisibility(EFortCustomPartType::Backpack, bVisible, true);
+		break;
+
+	case EBodyPartVisibilityGrouping::BackBlingAndCharm:
+		for (int32 PartIndex = 0; PartIndex < EFortCustomPartType::NumTypes; ++PartIndex)
+		{
+			if (PartIndex == EFortCustomPartType::Backpack || PartIndex == EFortCustomPartType::MiscOrTail)
+			{
+				bChanged |= SetCharacterPartVisibility((EFortCustomPartType::Type)PartIndex, bVisible, true);
+			}
+		}
+		break;
+
+	case EBodyPartVisibilityGrouping::OnlyBody:
+		return SetCharacterPartVisibility(EFortCustomPartType::Body, bVisible, true);
+
+	case EBodyPartVisibilityGrouping::OnlyHead:
+		for (int32 PartIndex = 0; PartIndex < EFortCustomPartType::NumTypes; ++PartIndex)
+		{
+			if (PartIndex == EFortCustomPartType::Head || PartIndex == EFortCustomPartType::Hat || PartIndex == EFortCustomPartType::Face)
+			{
+				bChanged |= SetCharacterPartVisibility((EFortCustomPartType::Type)PartIndex, bVisible, true);
+			}
+		}
+		return bChanged;
+
+	case EBodyPartVisibilityGrouping::OnlyTail:
+		return SetCharacterPartVisibility(EFortCustomPartType::MiscOrTail, bVisible, true);
+
+	default:
+		return bChanged;
+	}
+
+	if (CosmeticPetInstance)
+	{
+		CosmeticPetInstance->SetActorHiddenInGame(!bVisible);
+	}
+
+	return bChanged;
+}
+
+AActor* AFortPlayerPawn::GetHeldObject() const
+{
+	return HeldObject.Get();
+}
+
+void AFortPlayerPawn::SetBoneSetsHidden(const FGameplayTagContainer& BoneSets, bool bHidden)
+{
+}
+
+void AFortPlayerPawn::BeginRootMotionInterrupt(UFortAnimNotifyState_RootMotionInterrupt* RootMotionInterrupt, UAnimMontage* Montage)
+{
+}
+
+void AFortPlayerPawn::EndRootMotionInterrupt(UFortAnimNotifyState_RootMotionInterrupt* RootMotionInterrupt)
+{
+}
+
+bool AFortPlayerPawn::CheckAndUpdateLoadoutChangeSync()
+{
+	if (GetLocalRole() == ROLE_Authority)
+	{
+		++ServerLoadoutChangeSync;
+		MARK_PROPERTY_DIRTY_FROM_NAME(AFortPlayerPawn, ServerLoadoutChangeSync, this);
+		UE_LOG(LogFortCosmetics, Verbose, TEXT("%hs: ServerLoadoutChangeSync: Do the change -- S=%d"), __FUNCTION__, ServerLoadoutChangeSync);
+		return true;
+	}
+
+	if (!bAllowClientLoadoutChangeSync)
+	{
+		UE_LOG(LogFortCosmetics, Verbose, TEXT("%hs: ClientLoadoutChangeSync: NO CHANGE, Disabled for clients"), __FUNCTION__);
+		return false;
+	}
+
+	if (ClientLoadoutChangeSync < ServerLoadoutChangeSync)
+	{
+		UE_LOG(LogFortCosmetics, Verbose, TEXT("%hs: ClientLoadoutChangeSync: NO CHANGE, Client is behind server -- C=%d, S=%d"), __FUNCTION__, ClientLoadoutChangeSync, ServerLoadoutChangeSync);
+		ClientLoadoutChangeSync = ServerLoadoutChangeSync;
+		return false;
+	}
+
+	UE_LOG(LogFortCosmetics, Verbose, TEXT("%hs: ClientLoadoutChangeSync: Do the change, Client is equal or ahead of server -- C=%d, S=%d"), __FUNCTION__, ClientLoadoutChangeSync, ServerLoadoutChangeSync);
+	++ClientLoadoutChangeSync;
+	return true;
+}
+
+AFortPlayerPawn* AFortPlayerPawn::GetSyncedEmotePartner() const
+{
+	return nullptr;
 }

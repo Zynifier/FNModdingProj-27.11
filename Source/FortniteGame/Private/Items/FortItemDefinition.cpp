@@ -3,6 +3,13 @@
 #include "Items/FortItemDefinition.h"
 #include "Items/FortItemTypeEnum.h"
 
+UFortItemDefinition::UFortItemDefinition(const FObjectInitializer& ObjectInitializer)
+	: Super(ObjectInitializer)
+{
+	ItemType = EFortItemType::Max_None;
+	PrimaryAssetIdItemTypeOverride = EFortItemType::Max_None;
+}
+
 FPrimaryAssetId UFortItemDefinition::GetPrimaryAssetId() const
 {
 	EFortItemType PrimaryAssetItemType = PrimaryAssetIdItemTypeOverride;

@@ -11,6 +11,12 @@ class UAnimNotify_SynchedAction : public UAnimNotify
 {
 	GENERATED_BODY()
 
+public:
+	UAnimNotify_SynchedAction();
+
+	virtual FString GetNotifyName_Implementation() const override;
+	virtual void Notify(USkeletalMeshComponent* MeshComp, UAnimSequenceBase* Animation, const FAnimNotifyEventReference& EventReference) override;
+
 protected:
 	UPROPERTY(EditAnywhere, Category="AnimNotify_SynchedAction")
 	bool bStartFallingPhysic;
