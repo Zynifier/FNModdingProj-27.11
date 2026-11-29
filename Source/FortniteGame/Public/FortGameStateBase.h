@@ -18,9 +18,9 @@ class AFortGameStateBase : public AFGF_GameState
 
 public:
 	UFUNCTION(BlueprintPure, BlueprintAuthorityOnly, Category="TimeOfDay")
-	TScriptInterface<IFortTimeOfDayManagerInterface> GetTimeOfDayManager() const;
+	FORTNITEGAME_API TScriptInterface<IFortTimeOfDayManagerInterface> GetTimeOfDayManager() const;
 
-	virtual void SetTimeOfDayManager(TScriptInterface<IFortTimeOfDayManagerInterface> InTimeOfDayManager);
+	FORTNITEGAME_API virtual void SetTimeOfDayManager(TScriptInterface<IFortTimeOfDayManagerInterface> InTimeOfDayManager);
 
 	FOnTimeOfDayManagerChanged OnTimeOfDayManagerChanged;
 

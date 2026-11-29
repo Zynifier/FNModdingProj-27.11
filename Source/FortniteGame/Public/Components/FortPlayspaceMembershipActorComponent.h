@@ -28,13 +28,13 @@ public:
 
 public:
 	UFUNCTION(BlueprintCallable, Category="Playspace", meta=(DefaultToSelf="Owner"))
-	static UFortPlayspaceMembershipActorComponent* FindOrCreatePlayspaceMembershipActorComponentOnActor(const AActor* Owner);
+	static FORTNITEGAME_API UFortPlayspaceMembershipActorComponent* FindOrCreatePlayspaceMembershipActorComponentOnActor(const AActor* Owner);
 
 	UFUNCTION(BlueprintCallable, Category="Playspace", meta=(ComponentClass="/Script/PlayspaceSystem.PlayspaceComponent", DefaultToSelf="Owner", DeterminesOutputType="ComponentClass"))
 	static UPlayspaceComponent* FindOrCreatePlayspaceMembershipComponentAndReturnComponent(TSubclassOf<UPlayspaceComponent> ComponentClass, const AActor* Owner);
 
 	UFUNCTION(BlueprintPure, Category="Playspace")
-	APlayspace* GetBoundPlayspace() const;
+	FORTNITEGAME_API APlayspace* GetBoundPlayspace() const;
 
 	UFUNCTION(BlueprintPure, Category="Playspace", meta=(ComponentClass="/Script/PlayspaceSystem.Playspace", DeterminesOutputType="PlayspaceClass"))
 	APlayspace* GetBoundPlayspaceByClass(TSubclassOf<APlayspace> PlayspaceClass) const;
