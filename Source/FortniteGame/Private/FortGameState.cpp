@@ -1,8 +1,11 @@
 // Copyright Epic Games, Inc. All Rights Reserved.
 
 #include "FortGameState.h"
+#include "Announcement/FortClientAnnouncementManager.h"
+#include "Engine/World.h"
 #include "Net/UnrealNetwork.h"
 #include "FortKismetLibrary.h"
+#include "FortniteGame.h"
 #include "FortOnTimeHitInfo.h"
 #include "FortTeamActorInterface.h"
 #include "FortTimeOfDayManagerInterface.h"
@@ -123,6 +126,23 @@ void AFortGameState::OnRep_AdditionalPlaylistLevelsStreamed()
 
 void AFortGameState::OnRep_AnnouncementManager()
 {
+}
+
+AFortClientAnnouncementManager* AFortGameState::GetAnnouncementManager()
+{
+	if (AnnouncementManager == nullptr && !IsNetMode(NM_Client))
+	{
+		CreateAnnouncementManager();
+	}
+	return AnnouncementManager;
+}
+
+void AFortGameState::CreateAnnouncementManager()
+{
+	ensure(AnnouncementManager == nullptr);
+	ForceNetUpdate();
+	FActorSpawnParameters SpawnParameters;
+	AnnouncementManager = GetWorld()->SpawnActor<AFortClientAnnouncementManager>(AFortClientAnnouncementManager::StaticClass(), FTransform::Identity, SpawnParameters);
 }
 
 void AFortGameState::OnRep_CurrentWUID()
@@ -296,6 +316,23 @@ FGuid AFortGameState::RegisterTimeOfDayHitCallback(UObject* WorldContextObject, 
 	Info.DayPhase = EFortDayPhase::Morning;
 	Info.Prio = EFortDayPhasePrio::Default;
 	return Handle;
+}
+
+void AFortGameState::HandleTimeOfDayManagerChanged()
+{
+	SetupTimeOfDayCallbacks();
+}
+
+void AFortGameState::SetupTimeOfDayCallbacks()
+{
+	UE_LOG(LogFortDayNight, Log, TEXT("SetupTimeOfDayCallbacks: World is \"%s\", FortTimeOfDayManager is \"%s\""), *GetNameSafe(GetWorld()), *GetNameSafe(FortTimeOfDayManager.GetObject()));
+
+	if (FortTimeOfDayManager.GetObject() != nullptr && FortTimeOfDayManager.GetInterface() != nullptr && TimeOfDayCallbacks.Num() > 0)
+	{
+		static_assert(sizeof(FOnTimeHitInfo) == sizeof(FFortTimeOfDayHitCallback), "FOnTimeHitInfo must match FFortTimeOfDayHitCallback");
+		FortTimeOfDayManager.GetInterface()->SetTimeOfDayHitCallbacks(reinterpret_cast<const TArray<FFortTimeOfDayHitCallback>&>(TimeOfDayCallbacks));
+		TimeOfDayCallbacks.Empty();
+	}
 }
 
 bool AFortGameState::OnSameTeam(const AActor* A, const AActor* B) const

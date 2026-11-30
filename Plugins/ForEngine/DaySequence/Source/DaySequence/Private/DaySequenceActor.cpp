@@ -7,6 +7,10 @@
 #include "DaySequenceTrack.h"
 #include "Engine/World.h"
 #include "Engine/ActorChannel.h"
+#include "Engine/Canvas.h"
+#include "Engine/Engine.h"
+#include "DisplayDebugHelpers.h"
+#include "GameFramework/HUD.h"
 #include "Engine/Texture2D.h"
 #include "Components/BillboardComponent.h"
 #include "UObject/ConstructorHelpers.h"
@@ -117,6 +121,11 @@ ADaySequenceActor::ADaySequenceActor(const FObjectInitializer& ObjectInitializer
 	bReplicatePlayback = false;
 	bReplicateUsingRegisteredSubObjectList = false;
 	SetCanBeDamaged(false);
+
+	if (!IsTemplate())
+	{
+		AHUD::OnShowDebugInfo.AddUObject(this, &ADaySequenceActor::OnShowDebugInfo);
+	}
 }
 
 void ADaySequenceActor::PostInitProperties()
@@ -1046,6 +1055,83 @@ void FDaySequenceStaticTimeController::OnStopPlaying(const FQualifiedFrameTime& 
 FFrameTime FDaySequenceStaticTimeController::OnRequestCurrentTime(const FQualifiedFrameTime& InCurrentTime, float InPlayRate)
 {
 	return StaticFrameTime;
+}
+
+void ADaySequenceActor::AddDebugCategory(const FName& Category, FDaySequenceDebugDrawFunction DrawFunction)
+{
+	if (ensure(!DebugCategories.Contains(Category)))
+	{
+		FDaySequenceDebugCategory NewCategory;
+		NewCategory.DrawFunction = MoveTemp(DrawFunction);
+		DebugCategories.Add(Category, MoveTemp(NewCategory));
+	}
+}
+
+bool ADaySequenceActor::HasDebugCategory(const FName& Category) const
+{
+	return DebugCategories.Contains(Category);
+}
+
+void ADaySequenceActor::AddDebugEntry(const TWeakPtr<FDaySequenceDebugEntry>& Entry, const FName& Category)
+{
+	FDaySequenceDebugCategory* DebugCategory = DebugCategories.Find(Category);
+	if (ensure(DebugCategory))
+	{
+		const bool bAlreadyAdded = DebugCategory->Entries.ContainsByPredicate([&Entry](const TWeakPtr<FDaySequenceDebugEntry>& Existing)
+		{
+			return Existing.Pin().Get() == Entry.Pin().Get();
+		});
+
+		if (!bAlreadyAdded)
+		{
+			DebugCategory->Entries.Add(Entry);
+		}
+	}
+}
+
+void ADaySequenceActor::RemoveDebugEntry(const TWeakPtr<FDaySequenceDebugEntry>& Entry, const FName& Category)
+{
+	FDaySequenceDebugCategory* DebugCategory = DebugCategories.Find(Category);
+	if (ensure(DebugCategory))
+	{
+		DebugCategory->Entries.RemoveAll([&Entry](const TWeakPtr<FDaySequenceDebugEntry>& Existing)
+		{
+			return Existing.Pin().Get() == Entry.Pin().Get();
+		});
+	}
+}
+
+void ADaySequenceActor::OnShowDebugInfo(AHUD* HUD, UCanvas* Canvas, const FDebugDisplayInfo& DisplayInfo, float& YL, float& YPos)
+{
+	if (Canvas)
+	{
+		if (!GEngine || GetLocalRole() == ROLE_Authority)
+		{
+			return;
+		}
+
+		for (TPair<FName, FDaySequenceDebugCategory>& Category : DebugCategories)
+		{
+			if (HUD->ShouldDisplayDebug(DaySequenceName) || HUD->ShouldDisplayDebug(Category.Key))
+			{
+				FDaySequenceDebugCategory& DebugCategory = Category.Value;
+
+				TArray<TSharedPtr<FDaySequenceDebugData>> DebugData;
+				DebugCategory.Entries.RemoveAll([](const TWeakPtr<FDaySequenceDebugEntry>& Entry)
+				{
+					return !Entry.IsValid();
+				});
+
+				for (const TWeakPtr<FDaySequenceDebugEntry>& Entry : DebugCategory.Entries)
+				{
+					TSharedPtr<FDaySequenceDebugEntry> PinnedEntry = Entry.Pin();
+					DebugData.Add(PinnedEntry->GetData());
+				}
+
+				DebugCategory.DrawFunction(Canvas, DebugData, Category.Key.ToString());
+			}
+		}
+	}
 }
 
 void ADaySequenceActor::SetReplicatePlayback(bool ReplicatePlayback)

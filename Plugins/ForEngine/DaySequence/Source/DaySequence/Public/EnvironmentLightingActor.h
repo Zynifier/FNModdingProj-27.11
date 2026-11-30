@@ -18,6 +18,9 @@ class AEnvironmentLightingActor : public ADaySequenceProvider
 {
 	GENERATED_BODY()
 
+public:
+	AEnvironmentLightingActor(const FObjectInitializer& ObjectInitializer);
+
 protected:
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Export, Category="Environment", meta=(AllowPrivateAccess="true", EditInline="true", NoEditInline))
 	TObjectPtr<USkyAtmosphereComponent> SkyAtmosphereComponent;
@@ -38,4 +41,3 @@ protected:
 	TObjectPtr<UVolumetricCloudComponent> VolumetricCloudComponent;
 
 };
-

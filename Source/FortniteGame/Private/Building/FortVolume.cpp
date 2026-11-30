@@ -100,7 +100,31 @@ UFortVolumePersistenceOptions* AFortVolume::GetFortVolumePersistenceOptions() co
 
 EFortVolumeType AFortVolume::GetFortVolumeType() const
 {
-	return EFortVolumeType();
+	UFortLevelSaveComponent* LevelSaveComponent = nullptr;
+	if (IFortSpatialGameplayInterface* SpatialGameplayInterface = IFortSpatialGameplayInterface::FindSpatialGameplayInterfaceWithComponent(const_cast<AFortVolume*>(this), UFortLevelSaveComponent::StaticClass()))
+	{
+		if (SpatialGameplayInterface->IsSavingAllowed())
+		{
+			return EFortVolumeType::Island;
+		}
+
+		if (AActor* SpatialGameplayActor = SpatialGameplayInterface->GetSpatialGameplayActor())
+		{
+			LevelSaveComponent = SpatialGameplayActor->FindComponentByClass<UFortLevelSaveComponent>();
+		}
+	}
+
+	if (LevelSaveComponent == nullptr)
+	{
+		LevelSaveComponent = FindComponentByClass<UFortLevelSaveComponent>();
+	}
+
+	if (LevelSaveComponent != nullptr && !LevelSaveComponent->bCuratedHub)
+	{
+		return LevelSaveComponent->bCurated ? EFortVolumeType::Featured : EFortVolumeType::Published;
+	}
+
+	return EFortVolumeType::Hub;
 }
 
 AFortMinigame* AFortVolume::GetMinigame() const

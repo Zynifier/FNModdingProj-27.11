@@ -1,9 +1,15 @@
 // Copyright Epic Games, Inc. All Rights Reserved.
 
 #include "Missions/FortMission.h"
+#include "Announcement/FortClientAnnouncement.h"
 #include "Net/UnrealNetwork.h"
 #include "Engine/LocalPlayer.h"
 #include "Engine/World.h"
+#include "FortGameStateZone.h"
+#include "FortKismetLibrary.h"
+#include "GameFramework/GameStateBase.h"
+#include "Missions/FortMissionInfo.h"
+#include "TimerManager.h"
 #include "Missions/FortMissionManager.h"
 #include "Objectives/FortObjectiveBase.h"
 #include "GameFramework/OnlineReplStructs.h"
@@ -156,7 +162,7 @@ TArray<AFortObjectiveBase*> AFortMission::GetAllObjectives() const
 
 TSubclassOf<AFortClientAnnouncement_Basic> AFortMission::GetAnnouncementClassOverride() const
 {
-	return TSubclassOf<AFortClientAnnouncement_Basic>();
+	return AnnouncementClassOverride;
 }
 
 FAvailableTierLayout AFortMission::GetAvailableTiers(UFortTieredCollectionLayout* TieredCollectionLayout, int32 MaxTierUnlocked)
@@ -191,7 +197,57 @@ float AFortMission::GetCurrentFocusPercentage() const
 
 int32 AFortMission::GetDaysRemainingBeforeOverPar() const
 {
-	return int32();
+	if (MissionInfo == nullptr)
+	{
+		return -1;
+	}
+
+	if (MissionInfo->UnderParBadge == nullptr || MissionInfo->ParTime <= 0)
+	{
+		return -1;
+	}
+
+	const int32 ParTimeDays = GetParTime();
+	const int32 Remaining = ParTimeDays - GetDaysElapsed();
+	return Remaining > 0 ? Remaining : 0;
+}
+
+int32 AFortMission::GetParTime() const
+{
+	if (MissionInfo == nullptr)
+	{
+		return -1;
+	}
+
+	return MissionInfo->ParTime;
+}
+
+int32 AFortMission::GetDaysElapsed() const
+{
+	if (MissionInfo == nullptr)
+	{
+		return -1;
+	}
+
+	if (MissionInfo->UnderParBadge == nullptr || MissionInfo->ParTime <= 0)
+	{
+		return -1;
+	}
+
+	AFortGameStateZone* GameStateZone = Cast<AFortGameStateZone>(GetWorld()->GetGameState());
+	if (GameStateZone == nullptr)
+	{
+		return -1;
+	}
+
+	const int32 WorldDays = GameStateZone->GetWorldDaysElapsed();
+	if (WorldDays < 0 || StartingDay < 0)
+	{
+		return -1;
+	}
+
+	const int32 DaysElapsed = WorldDays - StartingDay;
+	return DaysElapsed > 0 ? DaysElapsed : 0;
 }
 
 float AFortMission::GetExpectedCompletionTime_Implementation() const
@@ -626,6 +682,7 @@ void AFortMission::HandleMissionEvent(const FFortMissionEvent& InMissionEvent)
 
 	if (!IsMissionFinished() || MissionEvent.EventType == MissionSucceededEventName || MissionEvent.EventType == MissionFailedEventName)
 	{
+		ScheduleDayPhaseChangeNotification(MissionEvent);
 		SendMissionEventToObject(this, MissionEvent);
 
 		if (MissionEvent.ObjectiveHandle.Num() > 0)
@@ -670,6 +727,55 @@ void AFortMission::HandleMissionEvent(const FFortMissionEvent& InMissionEvent)
 				{
 					SetMissionStatus(EFortMissionStatus::Failed);
 				}
+			}
+		}
+	}
+}
+
+void AFortMission::ScheduleDayPhaseChangeNotification(const FFortMissionEvent& MissionEvent)
+{
+	static const FName DayPhaseChangeEventName(TEXT("DayPhaseChange"));
+
+	if (GetLocalRole() == ROLE_Authority && MissionEvent.EventType == DayPhaseChangeEventName)
+	{
+		if (MissionInfo != nullptr && MissionInfo->UnderParBadge != nullptr && MissionInfo->ParTime > 0)
+		{
+			FTimerHandle NotificationTimerHandle;
+			FTimerDelegate NotificationDelegate = FTimerDelegate::CreateLambda([this, MissionEvent]()
+			{
+				SendDayPhaseChangeNotification(MissionEvent);
+			});
+			GetWorldTimerManager().SetTimer(NotificationTimerHandle, NotificationDelegate, 1.0f, false, -1.0f);
+		}
+	}
+}
+
+void AFortMission::SendDayPhaseChangeNotification(const FFortMissionEvent& MissionEvent)
+{
+	if (MissionInfo != nullptr && MissionInfo->UnderParBadge != nullptr && MissionInfo->ParTime > 0 && MissionEvent.Params != nullptr)
+	{
+		if (UFortDayPhaseChangeParams* DayPhaseChangeParams = Cast<UFortDayPhaseChangeParams>(MissionEvent.Params))
+		{
+			const int32 DaysRemaining = GetDaysRemainingBeforeOverPar();
+			if (DayPhaseChangeParams->NewDayPhase != EFortDayPhase::Morning)
+			{
+				if (DayPhaseChangeParams->NewDayPhase == EFortDayPhase::Night && DaysRemaining == 1)
+				{
+					FFortClientAnnouncementData_Basic AnnouncementData;
+					AnnouncementData.TitleText = GetMissionName();
+					AnnouncementData.DetailText = NSLOCTEXT("AFortMission", "Nightfall Remaining Notification", "Complete before Day Break and get a Bonus Reward!");
+					UFortKismetLibrary::BroadcastMessage(this, AnnouncementData, nullptr, true);
+				}
+			}
+			else if (DaysRemaining >= 1)
+			{
+				const FText DaysRemainingFormat = NSLOCTEXT("AFortMission", "Days Remaining Notification", "Days Left to Finish to get Bonus Rewards: {IntegerValue}");
+				FFormatNamedArguments FormatArguments;
+				FormatArguments.Add(TEXT("IntegerValue"), FText::AsNumber(DaysRemaining));
+				FFortClientAnnouncementData_Basic AnnouncementData;
+				AnnouncementData.TitleText = GetMissionName();
+				AnnouncementData.DetailText = FText::Format(DaysRemainingFormat, FormatArguments);
+				UFortKismetLibrary::BroadcastMessage(this, AnnouncementData, nullptr, true);
 			}
 		}
 	}

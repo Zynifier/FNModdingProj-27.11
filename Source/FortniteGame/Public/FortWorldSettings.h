@@ -316,6 +316,8 @@ public:
 	FORTNITEGAME_API void UpdateTimeOfDayManagerHiddenEditorViews();
 #endif
 
+	FORTNITEGAME_API static float GetCullDistanceForObjectSize(const AFortWorldSettings* WorldSettings, float ObjectSize);
+
 protected:
 	UPROPERTY(EditAnywhere, Category="TimeOfDay")
 	uint8 bShowTimeOfDayManager : 1;
@@ -402,6 +404,16 @@ private:
 	void HandlePostWorldInitialization(UWorld* World, const UWorld::InitializationValues IVS);
 
 	void CreateLevelOverlayManager();
+
+#if WITH_EDITOR
+	void UpdateCullDistances();
+
+	void UpdateProceduralFoliage(bool bRegenerate);
+
+	void UpdateProceduralFoliageComponent();
+
+	void UpdatePlaysetBoundingBox(FPlaysetSettings& InPlaysetSettings);
+#endif
 
 public:
 	FOnTimeOfDayManagerChanged OnTimeOfDayManagerChanged;

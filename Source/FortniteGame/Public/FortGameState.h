@@ -216,6 +216,10 @@ public:
 	UFUNCTION(BlueprintPure, Category="GameState")
 	virtual double GetRealMatchTime() const;
 
+	virtual AFortClientAnnouncementManager* GetAnnouncementManager();
+
+	virtual void CreateAnnouncementManager();
+
 	UFUNCTION(BlueprintPure, Category="GameState")
 	double GetServerWorldRealTimeSeconds() const;
 
@@ -306,6 +310,8 @@ protected:
 
 	UFUNCTION(Exec)
 	void CopyGameSessionIdToClipboard();
+
+	virtual void HandleTimeOfDayManagerChanged() override;
 
 	UFUNCTION(NetMulticast, Unreliable)
 	void DbgBoxSendToAllInternal_DoNotCall(const FVector& Center, const FVector& Extent, const FRotator& Rotation, const FColor& Color, bool bPersistentLines, float LifeTime, uint8 DepthPriority, float Thickness);
@@ -457,6 +463,8 @@ protected:
 private:
 	UPROPERTY(Transient, Export, meta=(EditInline="true"))
 	TArray<TObjectPtr<UFortMovementComp_Character>> ManagedCharMovementComponentsCopy;
+
+	void SetupTimeOfDayCallbacks();
 
 	UPROPERTY(Transient)
 	TArray<FOnTimeHitInfo> TimeOfDayCallbacks;

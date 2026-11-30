@@ -1,6 +1,7 @@
 // Copyright Epic Games, Inc. All Rights Reserved.
 
 #include "FortGameData.h"
+#include "Announcement/FortClientAnnouncement.h"
 #include "FortAssetManager.h"
 #include "Materials/MaterialParameterCollection.h"
 
@@ -35,4 +36,13 @@ TArray<FName> UFortGameData::GetHighlightStencilParamNames()
 	}
 
 	return Result;
+}
+
+float UFortGameData::GetQueuedAnnouncementPauseTime(EFortAnnouncementChannel Channel) const
+{
+	if (static_cast<uint8>(Channel) >= 3)
+	{
+		return 0.000000f;
+	}
+	return QueuedAnnouncementPauseTimes[static_cast<uint8>(Channel)];
 }

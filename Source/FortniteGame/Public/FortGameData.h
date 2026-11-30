@@ -19,6 +19,7 @@
 #include "OnlineAccountTexts.h"
 #include "FortGameData.generated.h"
 
+enum class EFortAnnouncementChannel : uint8;
 class ABuildingWeakSpot;
 class AFortClientAnnouncement_ZoneModifiers;
 class AFortDamageNumbersActor;
@@ -325,6 +326,8 @@ public:
 
 	UFUNCTION()
 	static TArray<FName> GetHighlightStencilParamNames();
+
+	float GetQueuedAnnouncementPauseTime(EFortAnnouncementChannel Channel) const;
 
 	UPROPERTY(EditAnywhere, Category="PickupVisuals")
 	float PickupSplineOffsetRange[2];

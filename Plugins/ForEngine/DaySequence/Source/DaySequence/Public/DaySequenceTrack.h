@@ -14,5 +14,9 @@ class UDaySequenceTrack : public UMovieSceneSubTrack
 public:
 	UDaySequenceTrack(const FObjectInitializer& ObjectInitializer = FObjectInitializer::Get());
 
-};
+	virtual UMovieSceneSection* CreateNewSection() override;
+#if WITH_EDITORONLY_DATA
+	virtual FText GetDisplayName() const override;
+#endif
 
+};

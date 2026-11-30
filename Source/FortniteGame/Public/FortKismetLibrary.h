@@ -62,6 +62,8 @@ class AFortMusicManager;
 class AFortPawn;
 class AFortPickup;
 class AFortPlayerController;
+class AFortClientAnnouncement_Basic;
+struct FFortClientAnnouncementData_Basic;
 class AFortPlayerPawn;
 class AFortPlayerPawnAthena;
 class AFortPlayerState;
@@ -342,6 +344,8 @@ public:
 
 	UFUNCTION(BlueprintCallable, BlueprintAuthorityOnly, Category="Fortnite", meta=(WorldContext="WorldContextObject"))
 	static void BroadcastMessage(UObject* WorldContextObject, const FText& Message);
+
+	static AFortClientAnnouncement_Basic* BroadcastMessage(UObject* WorldContextObject, const FFortClientAnnouncementData_Basic& AnnouncementData, const TArray<TObjectPtr<AFortPlayerController>>* RecipientControllers, bool bRetrigger);
 
 	UFUNCTION(BlueprintPure, Category="Audio", meta=(WorldContext="WorldContextObject"))
 	static bool BroadcastPlayerImpactAtLocation(UObject* WorldContextObject, APlayerController* Player, const FVector& Position, float& Loudness, float& Duration, bool bRelativePosition = false);

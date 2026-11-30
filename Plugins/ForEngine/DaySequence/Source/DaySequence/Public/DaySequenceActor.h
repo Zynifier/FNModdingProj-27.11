@@ -9,8 +9,11 @@
 #include "Misc/Timecode.h"
 #include "MovieSceneBindingOwnerInterface.h"
 #include "MovieSceneTimeController.h"
+#include "DaySequenceDebug.h"
 #include "DaySequenceActor.generated.h"
 
+class AHUD;
+class UCanvas;
 class UCurveFloat;
 class UDaySequence;
 class UDaySequencePlayer;
@@ -18,6 +21,7 @@ class UDaySequenceTrack;
 class UMovieSceneBindingOverrides;
 class UMovieSceneSequencePlayer;
 class UMovieSceneSubSection;
+class FDebugDisplayInfo;
 
 DAYSEQUENCE_API DECLARE_LOG_CATEGORY_EXTERN(LogDaySequence, Log, All);
 
@@ -65,6 +69,10 @@ UCLASS(BlueprintType, Blueprintable, HideCategories=("Input", "Movement", "Colli
 class DAYSEQUENCE_API ADaySequenceActor : public AInfo, public IMovieScenePlaybackClient, public IMovieSceneBindingOwnerInterface
 {
 	GENERATED_BODY()
+
+	friend class UDaySequenceModifierComponent;
+
+	friend class ADaySequenceProvider;
 
 public:
 	ADaySequenceActor(const FObjectInitializer& ObjectInitializer);
@@ -190,6 +198,14 @@ public:
 
 	virtual bool GetIsReplicatedPlayback() const override;
 
+	void AddDebugCategory(const FName& Category, FDaySequenceDebugDrawFunction DrawFunction);
+
+	bool HasDebugCategory(const FName& Category) const;
+
+	void AddDebugEntry(const TWeakPtr<FDaySequenceDebugEntry>& Entry, const FName& Category);
+
+	void RemoveDebugEntry(const TWeakPtr<FDaySequenceDebugEntry>& Entry, const FName& Category);
+
 #if WITH_EDITOR
 	virtual UMovieSceneSequence* RetrieveOwnedSequence() const override;
 
@@ -235,7 +251,7 @@ protected:
 
 	FName DaySequenceName;
 
-	alignas(8) uint8 UnknownStorage_560[0x50];
+	TMap<FName, FDaySequenceDebugCategory> DebugCategories;
 
 	TMulticastDelegate<void(int32)> OnDebugLevelChanged;
 
@@ -252,6 +268,8 @@ protected:
 	UDaySequenceTrack* InitializeDaySequence(const FName& SequenceName, const FDaySequenceAssetData& SequenceAsset);
 
 	void FitSubSectionToRootSequence(UMovieSceneSubSection* SubSection);
+
+	void OnShowDebugInfo(AHUD* HUD, UCanvas* Canvas, const FDebugDisplayInfo& DisplayInfo, float& YL, float& YPos);
 
 	void ReinitializePlayer();
 

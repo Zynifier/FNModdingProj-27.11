@@ -13,6 +13,8 @@ class UDaySequenceProjectSettings : public UDeveloperSettings
 	GENERATED_BODY()
 
 public:
+	UDaySequenceProjectSettings(const FObjectInitializer& ObjectInitializer);
+
 	UPROPERTY(EditAnywhere, Config, Category="Timeline", meta=(ConsoleVariable="DaySequence.DefaultLockEngineToDisplayRate"))
 	bool bDefaultLockEngineToDisplayRate;
 

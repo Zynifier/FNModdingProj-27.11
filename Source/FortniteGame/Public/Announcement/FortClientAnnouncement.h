@@ -6,10 +6,12 @@
 #include "GameFramework/Actor.h"
 #include "Misc/Guid.h"
 #include "Styling/SlateBrush.h"
+#include "TimerManager.h"
 #include "FortClientEventInterface.h"
 #include "FortClientAnnouncement.generated.h"
 
 class AFortClientAnnouncement;
+class AFortClientAnnouncementManager;
 class AFortPlayerController;
 class USoundBase;
 class UUserWidget;
@@ -87,13 +89,15 @@ public:
 	FText GamepadDetailText;
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Announcement|Basic")
-	int32 Priority;
+	int32 Priority = 0;
+
+	bool bAutoSend = true;
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Announcement|Basic")
-	float DisplayTime;
+	float DisplayTime = 6.000000f;
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Announcement|Basic")
-	TObjectPtr<USoundBase> OnStartSound;
+	TObjectPtr<USoundBase> OnStartSound = nullptr;
 
 };
 
@@ -102,15 +106,32 @@ class AFortClientAnnouncement : public AActor, public IFortClientEventInterface
 {
 	GENERATED_BODY()
 
+	friend class AFortClientAnnouncementManager;
+	friend class UFortKismetLibrary;
+
 public:
+	AFortClientAnnouncement(const FObjectInitializer& ObjectInitializer);
+
+	virtual void PostInitializeComponents() override;
+
+	virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
+
+	virtual void StartClientAnnouncement();
+
+	UFUNCTION(BlueprintCallable, BlueprintCosmetic, Category="Announcement", meta=(BlueprintProtected="true", UnsafeDuringActorConstruction="true"))
+	virtual void StopClientAnnouncement();
+
+	virtual bool IsEquivalentTo(const AFortClientAnnouncement* Other) const;
+
+	virtual void RegisterWithAnnouncementManager();
+
+	TArray<TWeakObjectPtr<AFortPlayerController>> GetRecipients() const;
+
 	UFUNCTION(BlueprintCallable, BlueprintAuthorityOnly, Category="Announcement", meta=(UnsafeDuringActorConstruction="true"))
 	void CancelClientAnnouncement();
 
 	UFUNCTION(BlueprintCallable, BlueprintCosmetic, Category="Announcement", meta=(UnsafeDuringActorConstruction="true"))
 	int32 GetPriority();
-
-	UFUNCTION(BlueprintCallable, BlueprintCosmetic, Category="Announcement", meta=(BlueprintProtected="true", UnsafeDuringActorConstruction="true"))
-	virtual void StopClientAnnouncement();
 
 	UPROPERTY(BlueprintReadOnly, Replicated, Category="Announcement")
 	FGuid AnnouncementID;
@@ -136,6 +157,8 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Replicated, Category="Announcement", meta=(ExposeOnSpawn="TRUE"))
 	bool bInterrupt;
 
+	bool bAutoSend;
+
 	UPROPERTY(BlueprintReadOnly, Category="Announcement")
 	EFortAnnouncementDelivery ClientDeliveryStatus;
 
@@ -158,6 +181,12 @@ protected:
 	UPROPERTY(BlueprintReadOnly, Replicated, Category="Announcement", meta=(BlueprintProtected="TRUE", ExposeOnSpawn="TRUE"))
 	TArray<TObjectPtr<AFortPlayerController>> RecipientControllers;
 
+	FTimerHandle TimeToLiveTimerHandle;
+
+	void AddToAnnouncementManager();
+
+	void StartTimeToLiveTimer(float Duration);
+
 };
 
 UCLASS(BlueprintType, Blueprintable, HideCategories=("Input", "Actor", "Replication", "Rendering", "navigation", "Input", "Actor", "Replication", "Rendering", "navigation"))
@@ -166,6 +195,12 @@ class AFortClientAnnouncement_Basic : public AFortClientAnnouncement
 	GENERATED_BODY()
 
 public:
+	AFortClientAnnouncement_Basic(const FObjectInitializer& ObjectInitializer);
+
+	virtual void StartClientAnnouncement() override;
+
+	virtual bool IsEquivalentTo(const AFortClientAnnouncement* Other) const override;
+
 	UFUNCTION(BlueprintAuthorityOnly, Category="Announcement|Basic", meta=(BlueprintProtected="true", UnsafeDuringActorConstruction="true"))
 	virtual void SetDetailText(FText DetailText);
 

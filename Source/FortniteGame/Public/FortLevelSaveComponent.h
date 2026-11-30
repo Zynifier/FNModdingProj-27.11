@@ -185,6 +185,8 @@ class UFortLevelSaveComponent : public ULevelSaveComponent, public IValkyriePale
 {
 	GENERATED_BODY()
 
+	friend class AFortVolume;
+
 public:
 	UFUNCTION(BlueprintCallable)
 	bool DestroyLevelInstance(FGuid LevelInstanceGuid);

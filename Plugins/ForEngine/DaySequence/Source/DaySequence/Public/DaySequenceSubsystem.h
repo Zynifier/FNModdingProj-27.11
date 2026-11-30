@@ -14,8 +14,11 @@ class DAYSEQUENCE_API UDaySequenceSubsystem : public UWorldSubsystem
 	GENERATED_BODY()
 
 public:
+	virtual void Initialize(FSubsystemCollectionBase& Collection) override;
+	virtual void Deinitialize() override;
+	virtual bool DoesSupportWorldType(const EWorldType::Type WorldType) const override;
+
 	UFUNCTION(BlueprintPure, Category="DaySequence")
 	ADaySequenceActor* GetDaySequenceActor() const;
 
 };
-

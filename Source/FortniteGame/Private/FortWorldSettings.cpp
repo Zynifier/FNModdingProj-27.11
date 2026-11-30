@@ -1,6 +1,20 @@
 // Copyright Epic Games, Inc. All Rights Reserved.
 
 #include "FortWorldSettings.h"
+#include "Building/BuildingActor.h"
+#include "Engine/Engine.h"
+#include "Engine/Level.h"
+#include "Engine/StaticMeshActor.h"
+#include "Components/StaticMeshComponent.h"
+#include "EngineUtils.h"
+#include "Environment/FortProceduralFoliageComponent.h"
+#include "FortGlobals.h"
+#include "FortStaticMeshActor.h"
+#include "InstancedFoliageActor.h"
+#include "LevelSaveSpawnableInterface.h"
+#include "Minigame/FortMinigameSettingsBuilding.h"
+#include "WorldPartition/WorldPartition.h"
+#include "WorldPartition/WorldPartitionRuntimeCell.h"
 #include "Engine/World.h"
 #include "FortGameMode.h"
 #include "FortTimeOfDayManagerInterface.h"
@@ -306,49 +320,302 @@ void AFortWorldSettings::EndPlay(const EEndPlayReason::Type EndPlayReason)
 	Super::EndPlay(EndPlayReason);
 }
 
+float AFortWorldSettings::GetCullDistanceForObjectSize(const AFortWorldSettings* WorldSettings, float ObjectSize)
+{
+	float MinObjectSize;
+	float MinDistance;
+	float MaxObjectSize;
+	float MaxDistance;
+	if (WorldSettings != nullptr)
+	{
+		MinObjectSize = WorldSettings->MinCullObjectSize;
+		MaxObjectSize = WorldSettings->MaxCullObjectSize;
+		MinDistance = WorldSettings->MinCullDistance;
+		MaxDistance = WorldSettings->MaxCullDistance;
+	}
+	else
+	{
+		const UFortGlobals* FortGlobals = GetDefault<UFortGlobals>();
+		MinObjectSize = FortGlobals->MinCullObjectSize;
+		MaxObjectSize = FortGlobals->MaxCullObjectSize;
+		MinDistance = FortGlobals->MinCullDistance;
+		MaxDistance = FortGlobals->MaxCullDistance;
+	}
+
+	const float ClampedSize = FMath::Max(FMath::Min(MaxObjectSize, ObjectSize), MinObjectSize);
+	const float Alpha = (ClampedSize - MinObjectSize) / (MaxObjectSize - MinObjectSize);
+	return (logf((Alpha * 9.0f) + 1.0f) * 0.43429446f) * (MaxDistance - MinDistance) + MinDistance;
+}
+
 #if WITH_EDITOR
+static void UpdateStaticMeshActorCullDistance(AFortStaticMeshActor* StaticMeshActor)
+{
+	UStaticMeshComponent* StaticMeshComponent = StaticMeshActor->GetStaticMeshComponent();
+	if (StaticMeshComponent == nullptr)
+	{
+		return;
+	}
+
+	UWorld* World = StaticMeshActor->GetWorld();
+	AFortWorldSettings* WorldSettings = World != nullptr ? Cast<AFortWorldSettings>(World->GetWorldSettings(false, true)) : nullptr;
+	const UWorldPartitionRuntimeCell* RuntimeCell = StaticMeshActor->GetLevel()->GetWorldPartitionRuntimeCell();
+	const bool bHLODRelevant = StaticMeshActor->IsHLODRelevant();
+	const bool bHasLODParent = StaticMeshComponent->GetLODParentPrimitive() != nullptr;
+
+	float CullDistance = 0.0f;
+	if (!((RuntimeCell != nullptr && bHLODRelevant) || bHasLODParent))
+	{
+		CullDistance = StaticMeshComponent->LDMaxDrawDistance;
+		if (!(CullDistance > 0.0f))
+		{
+			CullDistance = AFortWorldSettings::GetCullDistanceForObjectSize(WorldSettings, static_cast<float>(StaticMeshComponent->Bounds.SphereRadius));
+		}
+	}
+
+	StaticMeshComponent->SetCachedMaxDrawDistance(CullDistance);
+}
+
+static bool CanSaveClassToCreativeVolume(UClass* Class)
+{
+	if (Class == nullptr)
+	{
+		return false;
+	}
+
+	UObject* DefaultObject = Class->GetDefaultObject();
+	if (DefaultObject != nullptr && DefaultObject->GetClass()->ImplementsInterface(ULevelSaveSpawnable::StaticClass()))
+	{
+		return ILevelSaveSpawnable::Execute_CanBeSavedToCreativeVolume(DefaultObject);
+	}
+	return false;
+}
+
+static bool CanSaveClassToPlayset(UClass* Class, EPlaysetCategory Category)
+{
+	if (Class == nullptr || !Class->IsChildOf(AActor::StaticClass()))
+	{
+		return false;
+	}
+
+	UObject* DefaultObject = Class->GetDefaultObject();
+	if (DefaultObject != nullptr
+		&& (Category != EPlaysetCategory::Device || DefaultObject->GetClass()->IsChildOf(ABuildingActor::StaticClass()))
+		&& DefaultObject->GetClass()->ImplementsInterface(ULevelSaveSpawnable::StaticClass())
+		&& (ILevelSaveSpawnable::Execute_CanBeSavedToPlayset(DefaultObject) || (Category == EPlaysetCategory::Island && DefaultObject->GetClass()->IsChildOf(AFortMinigameSettingsBuilding::StaticClass()))))
+	{
+		return true;
+	}
+	return false;
+}
+
+void AFortWorldSettings::UpdateCullDistances()
+{
+	for (TActorIterator<ABuildingActor> It(GetWorld()); It; ++It)
+	{
+		It->UpdateCullDistance(false);
+	}
+
+	for (TActorIterator<AFortStaticMeshActor> It(GetWorld()); It; ++It)
+	{
+		UpdateStaticMeshActorCullDistance(*It);
+	}
+}
+
+void AFortWorldSettings::UpdateProceduralFoliageComponent()
+{
+	if (bUseProceduralFoliage)
+	{
+		if (ProceduralComponent != nullptr)
+		{
+			return;
+		}
+
+		Modify(true);
+		ProceduralComponent = NewObject<UFortProceduralFoliageComponent>(this, TEXT("FortProceduralFoliageComponent"));
+	}
+	else
+	{
+		if (ProceduralComponent == nullptr)
+		{
+			return;
+		}
+
+		Modify(true);
+		ProceduralComponent->DestroyComponent(false);
+		ProceduralComponent->SetFlags(RF_Transient);
+		ProceduralComponent->Rename(nullptr, GetTransientPackage(), REN_None);
+		ProceduralComponent = nullptr;
+	}
+}
+
+void AFortWorldSettings::UpdateProceduralFoliage(bool bRegenerate)
+{
+	UWorld* World = GetWorld();
+	if (World->WorldType == EWorldType::Inactive)
+	{
+		return;
+	}
+
+	World = GetWorld();
+	if (World != nullptr && World->GetWorldPartition() != nullptr)
+	{
+		return;
+	}
+
+	FGuid ProceduralGuid;
+	if (ProceduralComponent != nullptr)
+	{
+		ProceduralGuid = ProceduralComponent->GetProceduralGuid();
+	}
+
+	UpdateProceduralFoliageComponent();
+
+	if (ProceduralComponent == nullptr && ProceduralGuid.IsValid())
+	{
+		for (TActorIterator<AInstancedFoliageActor> It(GetWorld()); It; ++It)
+		{
+			It->ForEachFoliageInfo([&ProceduralGuid](UFoliageType* FoliageType, FFoliageInfo& FoliageInfo)
+			{
+				TArray<int32> InstancesToRemove;
+				for (int32 InstanceIndex = 0; InstanceIndex < FoliageInfo.Instances.Num(); ++InstanceIndex)
+				{
+					if (FoliageInfo.Instances[InstanceIndex].ProceduralGuid == ProceduralGuid)
+					{
+						InstancesToRemove.Add(InstanceIndex);
+					}
+				}
+				if (InstancesToRemove.Num() > 0)
+				{
+					FoliageInfo.RemoveInstances(InstancesToRemove, true);
+				}
+				return true;
+			});
+		}
+	}
+}
+
+void AFortWorldSettings::UpdatePlaysetBoundingBox(FPlaysetSettings& InPlaysetSettings)
+{
+	UWorld* World = GetWorld();
+	ensure(World != nullptr);
+	ULevel* Level = World != nullptr ? World->PersistentLevel.Get() : nullptr;
+	if (ensure(Level != nullptr))
+	{
+		FBox Bounds(ForceInit);
+		for (AActor* Actor : Level->Actors)
+		{
+			if (Actor == nullptr)
+			{
+				continue;
+			}
+
+			UClass* ActorClass = Actor->GetClass();
+			if (CanSaveClassToCreativeVolume(ActorClass) && CanSaveClassToPlayset(ActorClass, InPlaysetSettings.Category))
+			{
+				Bounds += Actor->GetComponentsBoundingBox(true, false);
+			}
+		}
+
+		const float SizeX = static_cast<float>((Bounds.Max.X - Bounds.Min.X) * 0.001953125);
+		const float SizeY = static_cast<float>((Bounds.Max.Y - Bounds.Min.Y) * 0.001953125);
+		const double SizeZ = (Bounds.Max.Z - Bounds.Min.Z) * 0.002604166666666667;
+
+		const int32 CellsX = static_cast<int32>(FMath::CeilToFloat(SizeX));
+		const int32 CellsY = static_cast<int32>(FMath::CeilToFloat(SizeY));
+		const int32 CellsZ = static_cast<int32>(FMath::CeilToDouble(SizeZ));
+
+		InPlaysetSettings.BoundingBox.X = CellsX + ((CellsX & 1) == 0 ? 1 : 0);
+		InPlaysetSettings.BoundingBox.Y = CellsY + ((CellsY & 1) == 0 ? 1 : 0);
+		InPlaysetSettings.BoundingBox.Z = CellsZ > 1 ? CellsZ : 1;
+	}
+}
+
 void AFortWorldSettings::PostEditChangeProperty(FPropertyChangedEvent& PropertyChangedEvent)
 {
+	const FName PropertyName = PropertyChangedEvent.GetPropertyName();
+	if (PropertyChangedEvent.Property != nullptr)
+	{
+		if (PropertyName == GET_MEMBER_NAME_CHECKED(AFortWorldSettings, MinCullObjectSize)
+			|| PropertyName == GET_MEMBER_NAME_CHECKED(AFortWorldSettings, MinCullDistance)
+			|| PropertyName == GET_MEMBER_NAME_CHECKED(AFortWorldSettings, MaxCullObjectSize)
+			|| PropertyName == GET_MEMBER_NAME_CHECKED(AFortWorldSettings, MaxCullDistance)
+			|| PropertyName == GET_MEMBER_NAME_CHECKED(AFortWorldSettings, bUseWorldSpecificCullDistanceOverride))
+		{
+			UpdateCullDistances();
+		}
+	}
+
 	Super::PostEditChangeProperty(PropertyChangedEvent);
 
-	if (PropertyChangedEvent.GetPropertyName() == GET_MEMBER_NAME_CHECKED(AFortWorldSettings, WorldTimeOfDayManager))
+	if (PropertyChangedEvent.Property == nullptr)
 	{
-		if (!TimeOfDayManager || TimeOfDayManager.GetObject()->HasAnyFlags(RF_Transient) || WorldTimeOfDayManager != TSoftClassPtr<AInfo>(TimeOfDayManager.GetObject()->GetClass()))
+		return;
+	}
+
+	if (PropertyName == GET_MEMBER_NAME_CHECKED(AFortWorldSettings, bUseProceduralFoliage))
+	{
+		UpdateProceduralFoliage(false);
+		return;
+	}
+
+	if (PropertyName == GET_MEMBER_NAME_CHECKED(AFortWorldSettings, WorldTimeOfDayManager))
+	{
+		bool bRespawn = true;
+		if (TimeOfDayManager.GetObject() != nullptr && TimeOfDayManager.GetInterface() != nullptr)
+		{
+			if (!TimeOfDayManager.GetObject()->HasAnyFlags(RF_Transient))
+			{
+				bRespawn = WorldTimeOfDayManager != TSoftClassPtr<AInfo>(TimeOfDayManager.GetObject()->GetClass());
+			}
+		}
+		if (bRespawn)
 		{
 			RespawnTimeOfDayManager();
 		}
 	}
-	else if (PropertyChangedEvent.GetPropertyName() == GET_MEMBER_NAME_CHECKED(AFortWorldSettings, bShowTimeOfDayManager))
+	else if (PropertyName == GET_MEMBER_NAME_CHECKED(AFortWorldSettings, bShowTimeOfDayManager))
 	{
-		if (TimeOfDayManager)
+		if (TimeOfDayManager.GetObject() != nullptr && TimeOfDayManager.GetInterface() != nullptr)
 		{
 			TimeOfDayManager->SetVisibleInEditor(bShowTimeOfDayManager);
 		}
 	}
-	else if (PropertyChangedEvent.GetPropertyName() == GET_MEMBER_NAME_CHECKED(AFortWorldSettings, bSpawnTimeOfDayManager) || PropertyChangedEvent.GetPropertyName() == GET_MEMBER_NAME_CHECKED(AFortWorldSettings, bDisableAllTimeOfDayManagers))
+	else if (PropertyName == GET_MEMBER_NAME_CHECKED(AFortWorldSettings, bSpawnTimeOfDayManager) || PropertyName == GET_MEMBER_NAME_CHECKED(AFortWorldSettings, bDisableAllTimeOfDayManagers))
 	{
-		if (TimeOfDayManager)
+		if (TimeOfDayManager.GetObject() != nullptr && TimeOfDayManager.GetInterface() != nullptr)
 		{
 			RespawnTimeOfDayManager();
 		}
 	}
-	else if (PropertyChangedEvent.GetPropertyName() == GET_MEMBER_NAME_CHECKED(AFortWorldSettings, WorldTimeOfDayManagerRotationZ))
+	else if (PropertyName == GET_MEMBER_NAME_CHECKED(AFortWorldSettings, WorldTimeOfDayManagerRotationZ))
 	{
 		if (AActor* TimeOfDayManagerActor = Cast<AActor>(TimeOfDayManager.GetObject()))
 		{
-			TimeOfDayManagerActor->SetActorRotation(FRotator(0.0f, WorldTimeOfDayManagerRotationZ, 0.0f));
+			TimeOfDayManagerActor->SetActorRotation(FRotator(0.0f, WorldTimeOfDayManagerRotationZ, 0.0f), ETeleportType::None);
+		}
+	}
+	else if (PropertyName == GET_MEMBER_NAME_CHECKED(AFortWorldSettings, bResetPlaysetPropSettings))
+	{
+		PlaysetPropSettingsByClass.Empty();
+		bResetPlaysetPropSettings = false;
+	}
+	else if (PropertyName == GET_MEMBER_NAME_CHECKED(FPlaysetSettings, bAutomaticBoundingBox))
+	{
+		if (!PlaysetSettings.bAutomaticBoundingBox)
+		{
+			UpdatePlaysetBoundingBox(PlaysetSettings);
 		}
 	}
 	else if (PropertyChangedEvent.GetMemberPropertyName() == GET_MEMBER_NAME_CHECKED(AFortWorldSettings, TimeOfDayEditorWeatherSettings))
 	{
-		if (TimeOfDayManager)
+		if (TimeOfDayManager.GetObject() != nullptr && TimeOfDayManager.GetInterface() != nullptr)
 		{
 			TimeOfDayManager->SetEditorWeatherSettings(TimeOfDayEditorWeatherSettings);
 		}
 	}
 	else
 	{
-		if (TimeOfDayEditorSettings.PostEditChangeProperty(PropertyChangedEvent, GET_MEMBER_NAME_CHECKED(AFortWorldSettings, TimeOfDayEditorSettings), TimeOfDayManager) && TimeOfDayManager)
+		if (TimeOfDayEditorSettings.PostEditChangeProperty(PropertyChangedEvent, GET_MEMBER_NAME_CHECKED(AFortWorldSettings, TimeOfDayEditorSettings), TimeOfDayManager) && TimeOfDayManager.GetObject() != nullptr && TimeOfDayManager.GetInterface() != nullptr)
 		{
 			TimeOfDayManager->SetEditorViewSettings(TimeOfDayEditorSettings);
 		}

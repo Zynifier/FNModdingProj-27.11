@@ -90,6 +90,8 @@ public:
 
 	static AFortMissionManager* GetFortMissionManager(const UWorld* World);
 
+	AFortMission* GetPrimaryMission() const;
+
 	void GetMissionEventReceivers(TArray<TWeakObjectPtr<UObject>>& OutReceivers, const FGuid& ReceiversMissionGuid) const;
 
 	UFUNCTION(BlueprintPure, Category="HUD")

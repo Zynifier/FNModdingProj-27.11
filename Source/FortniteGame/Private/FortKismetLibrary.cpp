@@ -1,6 +1,8 @@
 // Copyright Epic Games, Inc. All Rights Reserved.
 
 #include "FortKismetLibrary.h"
+#include "Announcement/FortClientAnnouncement.h"
+#include "Announcement/FortClientAnnouncementManager.h"
 #include "Building/FortSpatialGameplayInterface.h"
 #include "Engine/Engine.h"
 #include "Engine/World.h"
@@ -11,6 +13,8 @@
 #include "FortVolumeTimeOfDayComponent.h"
 #include "FortWorldSettings.h"
 #include "Kismet/GameplayStatics.h"
+#include "Missions/FortMission.h"
+#include "Missions/FortMissionManager.h"
 
 void UFortKismetLibrary::ActivateQuickBarSlot(AFortPlayerPawn* PlayerPawn, EFortQuickBars InQuickBar, int32 Slot, float ActivateDelay, bool bUpdatePreviousFocusedSlot, bool bForceExecution)
 {
@@ -115,6 +119,52 @@ void UFortKismetLibrary::BroadcastAbilitySpinThrustAtLocation(UObject* WorldCont
 
 void UFortKismetLibrary::BroadcastMessage(UObject* WorldContextObject, const FText& Message)
 {
+	FFortClientAnnouncementData_Basic AnnouncementData;
+	AnnouncementData.DetailText = Message;
+	BroadcastMessage(WorldContextObject, AnnouncementData, nullptr, true);
+}
+
+AFortClientAnnouncement_Basic* UFortKismetLibrary::BroadcastMessage(UObject* WorldContextObject, const FFortClientAnnouncementData_Basic& AnnouncementData, const TArray<TObjectPtr<AFortPlayerController>>* RecipientControllers, bool bRetrigger)
+{
+	AFortClientAnnouncementManager* AnnouncementManager = AFortClientAnnouncementManager::GetClientAnnouncementManager(WorldContextObject);
+	if (AnnouncementManager == nullptr)
+	{
+		return nullptr;
+	}
+
+	UClass* AnnouncementClass = nullptr;
+	AFortMissionManager* MissionManager = AFortMissionManager::GetFortMissionManager(GEngine->GetWorldFromContextObject(WorldContextObject, EGetWorldErrorMode::LogAndReturnNull));
+	if (AFortMission* PrimaryMission = MissionManager != nullptr ? MissionManager->GetPrimaryMission() : nullptr)
+	{
+		AnnouncementClass = PrimaryMission->GetAnnouncementClassOverride().Get();
+	}
+	UWorld* World = AnnouncementManager->GetWorld();
+	if (AnnouncementClass == nullptr)
+	{
+		AnnouncementClass = AFortClientAnnouncement_Basic::StaticClass();
+	}
+
+	AFortClientAnnouncement_Basic* Announcement = World->SpawnActorDeferred<AFortClientAnnouncement_Basic>(AnnouncementClass, FTransform::Identity);
+	if (Announcement != nullptr)
+	{
+		Announcement->BasicData = AnnouncementData;
+		if (AnnouncementData.DisplayTime >= 0.000000f)
+		{
+			Announcement->TimeToLive = AnnouncementData.DisplayTime;
+		}
+		if (RecipientControllers != nullptr)
+		{
+			Announcement->RecipientControllers = *RecipientControllers;
+		}
+		if (AnnouncementData.Priority >= 0)
+		{
+			Announcement->Priority = AnnouncementData.Priority;
+		}
+		Announcement->bAutoSend = AnnouncementData.bAutoSend;
+		Announcement->bRetrigger = bRetrigger;
+		UGameplayStatics::FinishSpawningActor(Announcement, FTransform::Identity, ESpawnActorScaleMethod::MultiplyWithRoot);
+	}
+	return Announcement;
 }
 
 bool UFortKismetLibrary::BroadcastPlayerImpactAtLocation(UObject* WorldContextObject, APlayerController* Player, const FVector& Position, float& Loudness, float& Duration, bool bRelativePosition)

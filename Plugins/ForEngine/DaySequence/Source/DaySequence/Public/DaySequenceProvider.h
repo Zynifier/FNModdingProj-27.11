@@ -13,9 +13,17 @@ class ADaySequenceProvider : public AActor
 {
 	GENERATED_BODY()
 
+public:
+	ADaySequenceProvider(const FObjectInitializer& ObjectInitializer);
+
+#if WITH_EDITOR
+	virtual void PostEditChangeProperty(FPropertyChangedEvent& PropertyChangedEvent) override;
+#endif
+
+	virtual TArrayView<const TObjectPtr<UDaySequence>> GetDaySequenceAssets() const;
+
 protected:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Sequence", meta=(AllowedClasses="/Script/DaySequence.DaySequence"))
 	TArray<TObjectPtr<UDaySequence>> DaySequenceAssets;
 
 };
-

@@ -102,6 +102,8 @@ class AFortMission : public AFortMissionState, public IFortPlacementActorDataPro
 {
 	GENERATED_BODY()
 
+	friend class AFortMissionManager;
+
 public:
 	UFUNCTION(BlueprintCallable, BlueprintAuthorityOnly, Category="Missions", meta=(BlueprintProtected="true", UnsafeDuringActorConstruction="true"))
 	void AddCompletionTag(FGameplayTag NewCompletionTag);
@@ -132,6 +134,14 @@ public:
 	void HandleMissionEvent(const FFortMissionEvent& InMissionEvent);
 
 	virtual bool IsMissionFinished() const;
+
+	virtual int32 GetParTime() const;
+
+	int32 GetDaysElapsed() const;
+
+	virtual void ScheduleDayPhaseChangeNotification(const FFortMissionEvent& MissionEvent);
+
+	virtual void SendDayPhaseChangeNotification(const FFortMissionEvent& MissionEvent);
 
 	virtual void SetMissionStatus(EFortMissionStatus NewStatus);
 

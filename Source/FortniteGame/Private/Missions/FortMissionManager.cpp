@@ -9,6 +9,7 @@
 #include "Internationalization/Text.h"
 #include "Missions/FortMission.h"
 #include "Missions/FortMissionCSVEventMap.h"
+#include "Missions/FortMissionInfo.h"
 #include "Missions/FortSpawnableByPlacementSystemInterface.h"
 #include "Missions/MissionTypes.h"
 #include "Net/UnrealNetwork.h"
@@ -243,4 +244,16 @@ AFortMissionManager* AFortMissionManager::GetFortMissionManager(const UWorld* Wo
 
 	AFortGameState* FortGameState = Cast<AFortGameState>(World->GetGameState());
 	return FortGameState ? FortGameState->MissionManager : nullptr;
+}
+
+AFortMission* AFortMissionManager::GetPrimaryMission() const
+{
+	for (AFortMission* Mission : Missions)
+	{
+		if (Mission != nullptr && Mission->MissionInfo != nullptr && Mission->MissionInfo->MissionType == EFortMissionType::Primary)
+		{
+			return Mission;
+		}
+	}
+	return nullptr;
 }

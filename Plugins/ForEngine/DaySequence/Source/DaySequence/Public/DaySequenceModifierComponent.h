@@ -9,14 +9,19 @@
 #include "Generators/MovieSceneEasingFunction.h"
 #include "Math/Color.h"
 #include "Math/MathFwd.h"
+#include "DaySequenceDebug.h"
+#include "Tickable.h"
 #include "DaySequenceModifierComponent.generated.h"
 
 class AActor;
 class ADaySequenceActor;
 class UDaySequence;
 class UMaterialInterface;
+class UMovieScene;
+class UMovieSceneSubSection;
 class UObject;
 class UPrimitiveComponent;
+class UShapeComponent;
 
 UENUM(BlueprintType)
 enum class EDayNightCycleMode : uint8
@@ -66,11 +71,33 @@ public:
 };
 
 UCLASS(Config=Game, BlueprintType, Blueprintable, HideCategories=("Physics", "Navigation", "Collision", "HLOD", "Rendering", "Cooking", "Mobile", "RayTracing", "AssetUserData", "Trigger", "PhysicsVolume"), meta=(BlueprintSpawnableComponent))
-class DAYSEQUENCE_API UDaySequenceModifierComponent : public USceneComponent, public IMovieSceneEasingFunction
+class DAYSEQUENCE_API UDaySequenceModifierComponent : public USceneComponent, public FTickableGameObject, public IMovieSceneEasingFunction
 {
 	GENERATED_BODY()
 
 public:
+	UDaySequenceModifierComponent(const FObjectInitializer& ObjectInitializer);
+
+#if WITH_EDITOR
+	virtual void PostEditChangeProperty(FPropertyChangedEvent& PropertyChangedEvent) override;
+#endif
+	virtual void OnRegister() override;
+	virtual void OnUnregister() override;
+	virtual void BeginPlay() override;
+	virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
+	virtual void TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction) override;
+
+	virtual void Tick(float DeltaTime) override;
+	virtual ETickableTickType GetTickableTickType() const override;
+	virtual bool IsTickable() const override;
+	virtual TStatId GetStatId() const override;
+	virtual bool IsTickableWhenPaused() const override;
+	virtual bool IsTickableInEditor() const override;
+
+	virtual float Evaluate(float Interp) const override;
+
+	static void SetEditorViewLocation(const FVector& Location);
+
 	UFUNCTION(BlueprintCallable, Category="Day Sequence")
 	void AddBoolOverride(UObject* Object, FName PropertyName, bool bValue);
 
@@ -176,6 +203,8 @@ protected:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Day Sequence", meta=(DisplayAfter="BlendMode", EditCondition="BlendMode!=EDaySequenceModifierBlendMode::None", EditConditionHides))
 	float BlendAmount;
 
+	float CurrentBlendWeight;
+
 	UPROPERTY(Transient)
 	float CustomVolumeBlendWeight;
 
@@ -212,7 +241,49 @@ protected:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Transient, Category="Day Sequence")
 	uint8 bPreview : 1;
 
+	uint8 bResumePlayback : 1;
+
+	mutable TArray<TWeakObjectPtr<UShapeComponent>> CachedVolumeShapes;
+
+	mutable bool bVolumeShapesDirty;
+
+	int32 OverlappingVolumeCount;
+
+	TWeakObjectPtr<UMovieSceneSubSection> ModifierSection;
+
+	TMap<FName, TWeakObjectPtr<UMovieSceneSubSection>> NamedSubSections;
+
+	FName ModifierDebugCategory;
+
+	FName SubSectionDebugCategory;
+
+	int32 DebugLevel;
+
+	TSharedPtr<FDaySequenceDebugEntry> ModifierDebugEntry;
+
+	TArray<TSharedPtr<FDaySequenceDebugEntry>> SubSectionDebugEntries;
+
+	virtual bool ShouldEnableModifier() const;
+
 private:
+	void OnDebugLevelChanged(int32 NewDebugLevel);
+
+	void ReinitializeSubSequences();
+
+	void ClearSubSequences();
+
+	void ApplyDayNightCycle();
+
+	TArray<UShapeComponent*> GetVolumeShapes() const;
+
+	void RefreshVolumeShapes() const;
+
+	float ComputeVolumeBlendWeight(const FVector& Location) const;
+
+	FGuid GetOrCreateBinding(UObject* Object);
+
+	UMovieSceneSubSection* CreateModifierSection(UMovieScene* MovieScene, UDaySequence* Sequence, int32 BiasOffset, bool bActive, bool bBlendOut);
+
 	UFUNCTION()
 	void OnVolumeOverlapBegin(UPrimitiveComponent* OverlappedComponent, AActor* OtherActor, UPrimitiveComponent* OtherComp, int32 OtherBodyIndex, bool bFromSweep, const FHitResult& SweepResult);
 
