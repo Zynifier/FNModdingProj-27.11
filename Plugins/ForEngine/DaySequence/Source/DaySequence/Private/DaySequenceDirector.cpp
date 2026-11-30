@@ -2,6 +2,7 @@
 
 #include "DaySequenceDirector.h"
 #include "DaySequencePlayer.h"
+#include "EntitySystem/MovieSceneSequenceInstance.h"
 #include "Evaluation/MovieSceneEvaluationTemplateInstance.h"
 #include "GameFramework/Actor.h"
 #include "IMovieScenePlayer.h"
@@ -25,7 +26,7 @@ static FQualifiedFrameTime DaySequenceDirectorGetTime(IMovieScenePlayer* PlayerI
 {
 	FMovieSceneRootEvaluationTemplateInstance& EvaluationTemplate = PlayerInterface->GetEvaluationTemplate();
 	UMovieSceneSequence* Sequence = EvaluationTemplate.GetSequence(SequenceID);
-	const FMovieSceneSequenceInstance* Instance = EvaluationTemplate.FindInstance(SequenceID);
+	const UE::MovieScene::FSequenceInstance* Instance = EvaluationTemplate.FindInstance(SequenceID);
 
 	if (Sequence && Instance)
 	{
