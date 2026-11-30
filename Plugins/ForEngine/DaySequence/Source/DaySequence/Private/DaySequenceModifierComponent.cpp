@@ -32,7 +32,7 @@
 #include "Tracks/MovieScenePrimitiveMaterialTrack.h"
 #include "Tracks/MovieSceneSubTrack.h"
 #include "Tracks/MovieSceneVisibilityTrack.h"
-#include "TrackInstancePropertyBindings.h"
+#include "MovieSceneCommonHelpers.h"
 #include "DisplayDebugHelpers.h"
 #include "Engine/Canvas.h"
 #include "Engine/Engine.h"
