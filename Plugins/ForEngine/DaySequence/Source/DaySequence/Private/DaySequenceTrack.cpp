@@ -10,7 +10,7 @@ UDaySequenceTrack::UDaySequenceTrack(const FObjectInitializer& ObjectInitializer
 {
 	SupportedBlendTypes.Add(EMovieSceneBlendType::Absolute);
 #if WITH_EDITORONLY_DATA
-	DisplayName = LOCTEXT("TrackName", "Subsequences");
+	SetDisplayName(LOCTEXT("TrackName", "Subsequences"));
 #endif
 }
 
@@ -22,7 +22,7 @@ UMovieSceneSection* UDaySequenceTrack::CreateNewSection()
 #if WITH_EDITORONLY_DATA
 FText UDaySequenceTrack::GetDisplayName() const
 {
-	return DisplayName;
+	return UMovieSceneNameableTrack::GetDisplayName();
 }
 #endif
 

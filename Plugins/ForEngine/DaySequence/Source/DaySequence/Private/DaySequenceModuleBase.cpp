@@ -5,8 +5,14 @@
 #include "DaySequenceActorSpawner.h"
 #include "MovieSceneTracksComponentTypes.h"
 
-static void SetStaticTimeOfDayAccessor(ADaySequenceActor* Actor, float InHours)
+static float GetStaticTimeOfDayAccessor(const UObject* Object)
 {
+	return CastChecked<const ADaySequenceActor>(Object)->GetStaticTimeOfDay();
+}
+
+static void SetStaticTimeOfDayAccessor(UObject* Object, float InHours)
+{
+	ADaySequenceActor* Actor = CastChecked<ADaySequenceActor>(Object);
 	if (InHours == -MAX_flt)
 	{
 		Actor->RemoveStaticTimeOfDay(false);
@@ -24,7 +30,7 @@ void FDaySequenceModuleBase::StartupModule()
 	UE::MovieScene::FMovieSceneTracksComponentTypes::Get()->Accessors.Float.Add(
 		ADaySequenceActor::StaticClass(),
 		"StaticTimeOfDay",
-		&ADaySequenceActor::GetStaticTimeOfDay,
+		&GetStaticTimeOfDayAccessor,
 		&SetStaticTimeOfDayAccessor);
 }
 
