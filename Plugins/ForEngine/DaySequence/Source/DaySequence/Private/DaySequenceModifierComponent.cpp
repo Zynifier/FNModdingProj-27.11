@@ -304,13 +304,9 @@ bool UDaySequenceModifierComponent::ShouldEnableModifier() const
 		return true;
 	}
 
-	if (!IsRunningDedicatedServer() || (Target->NetDriverName != NAME_None && Target->NetDriverName != NAME_GameNetDriver))
+	if (Target->IsNetMode(NM_Standalone) || Target->IsNetMode(NM_Client))
 	{
-		const ENetMode NetMode = Target->GetNetMode();
-		if (NetMode == NM_Standalone || NetMode == NM_Client)
-		{
-			return true;
-		}
+		return true;
 	}
 
 	return false;
@@ -501,7 +497,7 @@ void UDaySequenceModifierComponent::AddMaterialOverride(UObject* Object, int32 M
 		Track->SetMaterialInfo(MaterialInfo);
 
 		UMovieScenePrimitiveMaterialSection* Section = GetFirstSection<UMovieScenePrimitiveMaterialSection>(Track);
-		Section->MaterialChannel.DefaultValue.Set(Value);
+		Section->MaterialChannel.SetDefault(Value);
 	}
 }
 
@@ -631,7 +627,6 @@ void UDaySequenceModifierComponent::AddVectorOverride(UObject* Object, FName Pro
 
 					UMovieSceneDoubleVectorSection* Section = GetFirstSection<UMovieSceneDoubleVectorSection>(Track);
 					Section->SetChannelsUsed(3);
-					Section->RecreateChannelProxy();
 
 					Section->GetChannelProxy().GetChannel<FMovieSceneDoubleChannel>(0)->SetDefault(Value.X);
 					Section->GetChannelProxy().GetChannel<FMovieSceneDoubleChannel>(1)->SetDefault(Value.Y);
@@ -1191,7 +1186,7 @@ void UDaySequenceModifierComponent::RefreshVolumeShapes() const
 
 	for (const FComponentReference& VolumeShapeReference : VolumeShapeComponents)
 	{
-		if (!VolumeShapeReference.IsNull())
+		if (VolumeShapeReference.OtherActor.Get() != nullptr || VolumeShapeReference.ComponentProperty != NAME_None || !VolumeShapeReference.PathToComponent.IsEmpty() || VolumeShapeReference.OverrideComponent.Get() != nullptr)
 		{
 			UActorComponent* Component = VolumeShapeReference.GetComponent(GetOwner());
 			if (Component && Component->IsA<UShapeComponent>() && IsValid(Component))

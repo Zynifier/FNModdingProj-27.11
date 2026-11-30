@@ -4,7 +4,7 @@
 #include "Modules/ModuleManager.h"
 #include "DaySequenceModifierComponent.h"
 #if WITH_EDITOR
-#include "EditorDelegates.h"
+#include "Editor.h"
 #endif
 
 class FDaySequenceModule : public FDaySequenceModuleBase
