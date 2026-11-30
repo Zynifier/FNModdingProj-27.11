@@ -1,7 +1,7 @@
 // Copyright Epic Games, Inc. All Rights Reserved.
 
-#include "Modules/ModuleManager.h"
 #include "DaySequenceModule.h"
+#include "Modules/ModuleManager.h"
 #include "DaySequenceModifierComponent.h"
 #if WITH_EDITOR
 #include "EditorDelegates.h"

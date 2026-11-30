@@ -70,8 +70,19 @@ public:
 
 };
 
+class FDaySequenceModifierComponentTickableObject : public FTickableGameObject
+{
+public:
+	virtual void Tick(float DeltaTime) override final
+	{
+		TickModifier(DeltaTime);
+	}
+
+	virtual void TickModifier(float DeltaTime) = 0;
+};
+
 UCLASS(Config=Game, BlueprintType, Blueprintable, HideCategories=("Physics", "Navigation", "Collision", "HLOD", "Rendering", "Cooking", "Mobile", "RayTracing", "AssetUserData", "Trigger", "PhysicsVolume"), meta=(BlueprintSpawnableComponent))
-class DAYSEQUENCE_API UDaySequenceModifierComponent : public USceneComponent, public FTickableGameObject, public IMovieSceneEasingFunction
+class DAYSEQUENCE_API UDaySequenceModifierComponent : public USceneComponent, public FDaySequenceModifierComponentTickableObject, public IMovieSceneEasingFunction
 {
 	GENERATED_BODY()
 
@@ -87,7 +98,7 @@ public:
 	virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
 	virtual void TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction) override;
 
-	virtual void Tick(float DeltaTime) override;
+	virtual void TickModifier(float DeltaTime) override;
 	virtual ETickableTickType GetTickableTickType() const override;
 	virtual bool IsTickable() const override;
 	virtual TStatId GetStatId() const override;

@@ -316,7 +316,7 @@ bool UDaySequenceModifierComponent::ShouldEnableModifier() const
 	return false;
 }
 
-void UDaySequenceModifierComponent::Tick(float DeltaTime)
+void UDaySequenceModifierComponent::TickModifier(float DeltaTime)
 {
 	if (bIsComponentEnabled && bPreview && bUseVolume && IsRegistered())
 	{

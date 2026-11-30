@@ -19,7 +19,7 @@
 #include "Modules/ModuleManager.h"
 #include "MovieScene.h"
 #include "MovieSceneFwd.h"
-#include "MovieSceneHelpers.h"
+#include "MovieSceneCommonHelpers.h"
 #include "MovieScenePossessable.h"
 #include "MovieSceneSpawnable.h"
 #include "Tracks/MovieScene3DAttachTrack.h"
@@ -186,16 +186,16 @@ bool UDaySequence::Rename(const TCHAR* NewName, UObject* NewOuter, ERenameFlags 
 	return bResult;
 }
 
-void UDaySequence::GetAssetRegistryTags(FAssetRegistryTagsContext Context) const
+void UDaySequence::GetAssetRegistryTags(TArray<FAssetRegistryTag>& OutTags) const
 {
 #if WITH_EDITORONLY_DATA
 	if (DirectorBlueprint)
 	{
-		DirectorBlueprint->GetAssetRegistryTags(Context);
+		DirectorBlueprint->GetAssetRegistryTags(OutTags);
 	}
 #endif
 
-	Super::GetAssetRegistryTags(Context);
+	Super::GetAssetRegistryTags(OutTags);
 }
 
 void UDaySequence::BindPossessableObject(const FGuid& ObjectId, UObject& PossessedObject, UObject* Context)

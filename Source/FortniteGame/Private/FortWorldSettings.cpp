@@ -358,7 +358,7 @@ static void UpdateStaticMeshActorCullDistance(AFortStaticMeshActor* StaticMeshAc
 
 	UWorld* World = StaticMeshActor->GetWorld();
 	AFortWorldSettings* WorldSettings = World != nullptr ? Cast<AFortWorldSettings>(World->GetWorldSettings(false, true)) : nullptr;
-	const UWorldPartitionRuntimeCell* RuntimeCell = StaticMeshActor->GetLevel()->GetWorldPartitionRuntimeCell();
+	const IWorldPartitionCell* RuntimeCell = StaticMeshActor->GetLevel()->GetWorldPartitionRuntimeCell();
 	const bool bHLODRelevant = StaticMeshActor->IsHLODRelevant();
 	const bool bHasLODParent = StaticMeshComponent->GetLODParentPrimitive() != nullptr;
 
